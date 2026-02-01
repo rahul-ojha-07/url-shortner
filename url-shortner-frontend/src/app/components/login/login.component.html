@@ -1,0 +1,50 @@
+<div class="min-h-[80vh] flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md p-8 sm:p-10 animate-fade-in relative overflow-hidden">
+
+        <!-- Background Glow -->
+        <div
+            class="absolute top-0 right-0 w-32 h-32 bg-brand-500/20 rounded-full blur-3xl pointer-events-none -mr-16 -mt-16">
+        </div>
+
+        <div class="relative z-10">
+            <div class="relative z-10">
+                <h2 class="text-3xl font-bold text-center text-slate-900 dark:text-white mb-2">Welcome Back</h2>
+                <p class="text-center text-slate-500 dark:text-slate-400 mb-8">Sign in to manage your links</p>
+
+                <form (ngSubmit)="login()" class="space-y-6">
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Email
+                            Address</label>
+                        <input type="email" [(ngModel)]="credentials.email" name="email" required
+                            class="input-field px-4" placeholder="you@example.com">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">Password</label>
+                        <input type="password" [(ngModel)]="credentials.password" name="password" required
+                            class="input-field px-4" placeholder="••••••••">
+                    </div>
+
+                    <div *ngIf="error"
+                        class="text-red-400 text-sm text-center bg-red-500/10 p-2 rounded-lg border border-red-500/20">
+                        {{ error }}
+                    </div>
+
+                    <button type="submit" [disabled]="loading"
+                        class="w-full btn-primary flex justify-center items-center gap-2">
+                        <span *ngIf="loading"
+                            class="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span>
+                        {{ loading ? 'Signing In...' : 'Sign In' }}
+                    </button>
+                </form>
+
+                <p class="mt-8 text-center text-sm text-slate-400">
+                    Don't have an account?
+                    <a routerLink="/register"
+                        class="text-brand-400 hover:text-brand-300 font-medium hover:underline transition-colors">Create
+                        one
+                        now</a>
+                </p>
+            </div>
+        </div>
+    </div>
