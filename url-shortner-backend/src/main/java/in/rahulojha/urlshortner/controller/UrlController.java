@@ -29,6 +29,11 @@ public class UrlController {
             return ResponseEntity.badRequest().body(Map.of("url", "Enter an absolute HTTP or HTTPS URL with a host."));
         }
 
+        if (!request.hasValidAlias()) {
+            return ResponseEntity.badRequest().body(Map.of("customAlias",
+                    "Choose a non-reserved alias of 1-10 letters (A-Z), digits, hyphens or underscores."));
+        }
+
         User user = null;
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof User) {

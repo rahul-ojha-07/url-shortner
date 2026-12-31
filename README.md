@@ -49,6 +49,15 @@ The easiest way to run the application is using Docker Compose.
     docker compose -f docker-compose.deploy.yml down
     ```
 
+## Custom aliases
+
+Omit the alias or send an empty string for a generated key. Custom aliases accept
+1–10 ASCII letters, digits, hyphens or underscores. Whitespace is invalid.
+The server stores and returns custom aliases in lowercase. Use the returned key
+when sharing a link. Generated keys retain their original case.
+Reserved names are `api`, `analytics`, `dashboard`, `login`, `register`, `assets`,
+`error`, `actuator`, `auth`, `shorten`, `my-urls` and `swagger-ui` in any case.
+
 ## Sessions and analytics
 
 Only the signed-in owner can read a link's analytics. Anonymous links have no

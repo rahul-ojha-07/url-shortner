@@ -21,6 +21,28 @@ class UrlValidationTest {
     private final ObjectMapper mapper = new ObjectMapper();
 
     @ParameterizedTest
+    @ValueSource(strings = {" ", " a", "a ", "ab cd", "12345678901", "a/b", "a?b", "a#b", "a.b",
+            "API", "Analytics", "login", "REGISTER", "Dashboard", "error", "actuator", "assets"})
+    void rejectsInvalidOrReservedAliases(String alias) throws Exception {
+        when(service.shortenUrl(any(), isNull())).thenReturn("unused");
+        mvc.perform(post("/api/shorten").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(new ShortenRequest("https://example.org", alias))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.customAlias").isNotEmpty());
+        verifyNoInteractions(service);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "a", "AB-c_d1234"})
+    void acceptsEmptyOrInRangeAliases(String alias) throws Exception {
+        var request = new ShortenRequest("https://example.org", alias);
+        when(service.shortenUrl(request, null)).thenReturn("key");
+        mvc.perform(post("/api/shorten").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(request)))
+                .andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   ", "/relative", "//example.org", "https:/path", "http://",
             "https://bad host", "https://example.org/%xy", "https://example.org:abc",

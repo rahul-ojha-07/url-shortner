@@ -7,14 +7,30 @@ import lombok.NoArgsConstructor;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class ShortenRequest {
+    private static final Pattern ALIAS = Pattern.compile("[A-Za-z0-9_-]{1,10}");
+    private static final Set<String> RESERVED = Set.of("api", "analytics", "dashboard", "login",
+            "register", "assets", "error", "actuator", "auth", "shorten", "my-urls", "swagger-ui");
+
     private String url;
     private String customAlias;
+
+    public boolean hasValidAlias() {
+        return customAlias == null || customAlias.isEmpty()
+                || (ALIAS.matcher(customAlias).matches() && !isReserved(customAlias));
+    }
+
+    public static boolean isReserved(String key) {
+        return RESERVED.contains(key.toLowerCase(Locale.ROOT));
+    }
 
     public boolean hasValidUrl() {
         if (url == null || url.isBlank()) {

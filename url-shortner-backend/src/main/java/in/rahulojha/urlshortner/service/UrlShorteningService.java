@@ -15,6 +15,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -37,8 +38,8 @@ public class UrlShorteningService {
     public String shortenUrl(ShortenRequest request, User user) {
         String shortKey;
 
-        if (request.getCustomAlias() != null && !request.getCustomAlias().trim().isEmpty()) {
-            shortKey = request.getCustomAlias().trim();
+        if (request.getCustomAlias() != null && !request.getCustomAlias().isEmpty()) {
+            shortKey = request.getCustomAlias().toLowerCase(Locale.ROOT);
             if (urlRepository.existsByShortKey(shortKey)) {
                 throw new IllegalArgumentException("Custom alias is already taken");
             }
@@ -111,7 +112,7 @@ public class UrlShorteningService {
                 sb.append(BASE62.charAt(ThreadLocalRandom.current().nextInt(BASE62.length())));
             }
             key = sb.toString();
-        } while (urlRepository.existsByShortKey(key)); // Ensure uniqueness
+        } while (ShortenRequest.isReserved(key) || urlRepository.existsByShortKey(key));
         return key;
     }
 }

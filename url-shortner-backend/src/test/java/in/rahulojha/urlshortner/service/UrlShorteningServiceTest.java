@@ -44,6 +44,14 @@ class UrlShorteningServiceTest {
     }
 
     @Test
+    void customAliasIsCanonicalBeforeDatabaseAndCacheAccess() {
+        var request = new ShortenRequest("https://example.org", "My-Link");
+        assertEquals("my-link", urlShorteningService.shortenUrl(request, null));
+        verify(urlRepository).existsByShortKey("my-link");
+        verify(valueOperations).set(eq("my-link"), eq(request.getUrl()), any(Duration.class));
+    }
+
+    @Test
     void shortenUrl_shouldGenerateKeyAndSave() {
         // Arrange
         String originalUrl = "https://www.google.com";
