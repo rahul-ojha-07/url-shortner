@@ -3,15 +3,15 @@
 Spring Boot application providing REST APIs for shortening URLs and handling redirections.
 
 ## 🛠 Tech Stack
-- **Languages**: Java 17
-- **Framework**: Spring Boot 3
+- **Languages**: Java 25 (LTS)
+- **Framework**: Spring Boot 3.5.16
 - **Data**: Spring Data JPA (MySQL), Spring Data Redis
 - **Build Tool**: Gradle
 
 ## 🚀 Running Locally
 
 ### Prerequisites
-- Java 17+
+- JDK 25 (LTS)
 - MySQL Server (running on localhost:3306)
 - Redis Server (running on localhost:6379)
 

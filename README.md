@@ -5,7 +5,7 @@ A full-stack URL shortener application built with **Spring Boot** (Backend) and 
 ## 🏗 Architecture
 The application consists of:
 - **Frontend**: Angular 17+ (Standalone Components) served via Nginx.
-- **Backend**: Spring Boot 3.x REST API.
+- **Backend**: Spring Boot 3.5.16 REST API.
 - **Database**: MySQL 8.0.
 - **Cache**: Redis 7.0 (for fast URL redirection).
 - **Deployment**: Docker Compose orchestration.
@@ -13,7 +13,7 @@ The application consists of:
 ## 🛠 Prerequisites
 - [Docker](https://www.docker.com/) & Docker Compose
 - **Optional (for local dev)**:
-    - Java 17+
+    - JDK 25 (LTS)
     - Node.js 20+
     - Angular CLI (`npm i -g @angular/cli`)
 
