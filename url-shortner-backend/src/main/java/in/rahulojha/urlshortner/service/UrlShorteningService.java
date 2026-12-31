@@ -3,23 +3,23 @@ package in.rahulojha.urlshortner.service;
 import in.rahulojha.urlshortner.dto.ShortenRequest;
 import in.rahulojha.urlshortner.entity.UrlMapping;
 import in.rahulojha.urlshortner.entity.User;
+import in.rahulojha.urlshortner.exception.AliasConflictException;
 import in.rahulojha.urlshortner.repository.UrlRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
-
-import static java.util.Objects.requireNonNull;
 
 @Service
 @Slf4j
@@ -32,32 +32,41 @@ public class UrlShorteningService {
 
     private static final String BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     private static final int SHORT_KEY_LENGTH = 7;
+    private static final int MAX_KEY_ATTEMPTS = 5;
     private static final Duration CACHE_TTL = Duration.ofHours(24);
 
-    @Transactional
     public String shortenUrl(ShortenRequest request, User user) {
-        String shortKey;
-
-        if (request.getCustomAlias() != null && !request.getCustomAlias().isEmpty()) {
-            shortKey = request.getCustomAlias().toLowerCase(Locale.ROOT);
-            if (urlRepository.existsByShortKey(shortKey)) {
-                throw new IllegalArgumentException("Custom alias is already taken");
+        String alias = request.getCustomAlias();
+        boolean custom = alias != null && !alias.isEmpty();
+        for (int attempt = 0; attempt < MAX_KEY_ATTEMPTS; attempt++) {
+            String key = custom ? alias.toLowerCase(Locale.ROOT) : generateShortKey();
+            if (!custom && ShortenRequest.isReserved(key)) {
+                continue;
             }
-        } else {
-            shortKey = generateShortKey();
+            UrlMapping mapping = UrlMapping.builder()
+                    .shortKey(key).destinationUrl(request.getUrl()).user(user).build();
+            try {
+                // Each repository save owns its transaction so a failed insert can roll back before retry.
+                urlRepository.save(mapping);
+            } catch (DataIntegrityViolationException failure) {
+                if (!isDuplicateKey(failure) || !urlRepository.existsByShortKey(key)) {
+                    throw failure;
+                }
+                if (custom) {
+                    throw new AliasConflictException();
+                }
+                continue;
+            }
+            cacheAfterCommit(key, mapping.getDestinationUrl());
+            return key;
         }
+        throw new IllegalStateException("Could not allocate a unique short key");
+    }
 
-        // Save to DB
-        UrlMapping mapping = UrlMapping.builder()
-                .shortKey(shortKey)
-                .destinationUrl(request.getUrl())
-                .user(user)
-                .build();
-        urlRepository.save(requireNonNull(mapping));
-
-        cacheAfterCommit(shortKey, mapping.getDestinationUrl());
-
-        return shortKey;
+    private static boolean isDuplicateKey(DataIntegrityViolationException failure) {
+        // MySQL shares SQLState 23000 with other integrity errors. H2 uses 23505 for duplicates.
+        return failure.getMostSpecificCause() instanceof SQLException sql
+                && (sql.getErrorCode() == 1062 || "23505".equals(sql.getSQLState()));
     }
 
     public Optional<String> getOriginalUrl(String shortKey) {
@@ -105,14 +114,10 @@ public class UrlShorteningService {
     }
 
     private String generateShortKey() {
-        String key;
-        do {
-            StringBuilder sb = new StringBuilder(SHORT_KEY_LENGTH);
-            for (int i = 0; i < SHORT_KEY_LENGTH; i++) {
-                sb.append(BASE62.charAt(ThreadLocalRandom.current().nextInt(BASE62.length())));
-            }
-            key = sb.toString();
-        } while (ShortenRequest.isReserved(key) || urlRepository.existsByShortKey(key));
-        return key;
+        StringBuilder key = new StringBuilder(SHORT_KEY_LENGTH);
+        for (int i = 0; i < SHORT_KEY_LENGTH; i++) {
+            key.append(BASE62.charAt(ThreadLocalRandom.current().nextInt(BASE62.length())));
+        }
+        return key.toString();
     }
 }

@@ -9,10 +9,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
 import java.time.Duration;
+import java.sql.SQLException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,8 +49,44 @@ class UrlShorteningServiceTest {
     void customAliasIsCanonicalBeforeDatabaseAndCacheAccess() {
         var request = new ShortenRequest("https://example.org", "My-Link");
         assertEquals("my-link", urlShorteningService.shortenUrl(request, null));
-        verify(urlRepository).existsByShortKey("my-link");
+        verify(urlRepository).save(argThat(mapping -> mapping.getShortKey().equals("my-link")));
         verify(valueOperations).set(eq("my-link"), eq(request.getUrl()), any(Duration.class));
+    }
+
+    @Test
+    void retriesDuplicateGeneratedKeyAndPublishesOnlyTheWinner() {
+        when(urlRepository.save(any())).thenThrow(duplicate()).thenAnswer(call -> call.getArgument(0));
+        when(urlRepository.existsByShortKey(anyString())).thenReturn(true);
+        var request = new ShortenRequest("https://example.org", null);
+        String key = urlShorteningService.shortenUrl(request, null);
+        verify(urlRepository, times(2)).save(any());
+        verify(valueOperations).set(eq(key), eq(request.getUrl()), any(Duration.class));
+        verifyNoMoreInteractions(valueOperations);
+    }
+
+    @Test
+    void stopsAfterFiveGeneratedKeyCollisions() {
+        when(urlRepository.save(any())).thenThrow(duplicate());
+        when(urlRepository.existsByShortKey(anyString())).thenReturn(true);
+        var request = new ShortenRequest("https://example.org", null);
+        assertThrows(IllegalStateException.class, () -> urlShorteningService.shortenUrl(request, null));
+        verify(urlRepository, times(5)).save(any());
+        verifyNoInteractions(valueOperations);
+    }
+
+    @Test
+    void propagatesForeignKeyFailuresWithoutRetry() {
+        var failure = new DataIntegrityViolationException("foreign key", new SQLException("fk", "23000", 1452));
+        when(urlRepository.save(any())).thenThrow(failure);
+        var request = new ShortenRequest("https://example.org", null);
+        assertSame(failure, assertThrows(DataIntegrityViolationException.class,
+                () -> urlShorteningService.shortenUrl(request, null)));
+        verify(urlRepository).save(any());
+        verifyNoInteractions(valueOperations);
+    }
+
+    private DataIntegrityViolationException duplicate() {
+        return new DataIntegrityViolationException("duplicate", new SQLException("duplicate", "23000", 1062));
     }
 
     @Test
