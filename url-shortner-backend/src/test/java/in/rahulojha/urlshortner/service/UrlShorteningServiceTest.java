@@ -27,6 +27,9 @@ class UrlShorteningServiceTest {
     private UrlRepository urlRepository;
 
     @Mock
+    private ClickDispatcher clicks;
+
+    @Mock
     private StringRedisTemplate redisTemplate;
 
     @Mock
@@ -71,8 +74,8 @@ class UrlShorteningServiceTest {
         assertTrue(result.isPresent());
         assertEquals(originalUrl, result.get());
 
-        // Verify DB is called for analytics tracking (recordClick)
-        verify(urlRepository, atLeastOnce()).findByShortKey(anyString());
+        verifyNoInteractions(urlRepository);
+        verify(clicks).submit(shortKey);
     }
 
     @Test
@@ -96,6 +99,8 @@ class UrlShorteningServiceTest {
         assertEquals(originalUrl, result.get());
 
         verify(valueOperations).set(eq(shortKey), eq(originalUrl), any(Duration.class));
+        verify(urlRepository).findByShortKey(shortKey);
+        verify(clicks).submit(shortKey);
     }
 
     @Test
@@ -110,5 +115,7 @@ class UrlShorteningServiceTest {
 
         // Assert
         assertFalse(result.isPresent());
+        verifyNoInteractions(clicks);
+        verify(valueOperations, never()).set(anyString(), anyString(), any(Duration.class));
     }
 }
