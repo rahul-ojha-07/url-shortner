@@ -49,6 +49,18 @@ The easiest way to run the application is using Docker Compose.
     docker compose -f docker-compose.deploy.yml down
     ```
 
+## Sessions and analytics
+
+Only the signed-in owner can read a link's analytics. Anonymous links have no
+analytics viewer. Redirects remain public.
+
+By default each backend generates a fresh JWT signing key at startup. Restarting
+signs users out. For persistent sessions or multiple replicas, generate 32 random
+bytes with `openssl rand -base64 32` and store the result as `JWT_SECRET_KEY`
+in the private Compose environment. For standalone Spring Boot use
+`APPLICATION_SECURITY_JWT_SECRETKEY`. Keep this key private and consistent
+across replicas. Replacing it invalidates all existing sessions.
+
 ## 🧪 Verification
 1.  Open [http://localhost](http://localhost).
 2.  Enter a long URL (e.g., `https://www.google.com`).
