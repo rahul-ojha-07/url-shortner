@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Exposes a link's count and newest events to its owner. The read transaction
+ * keeps the lazy event collection available while building the response.
+ */
 @RestController
 @RequestMapping("/api/analytics")
 @RequiredArgsConstructor

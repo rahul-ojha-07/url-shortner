@@ -8,6 +8,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ClickEventRepository extends JpaRepository<ClickEvent, Long> {
+    /**
+     * Records database time without loading a mapping entity. The caller checks
+     * the affected row count inside the same transaction as the counter update.
+     */
     @Modifying
     @Query(value = """
             insert into click_event (url_mapping_id, clicked_at)

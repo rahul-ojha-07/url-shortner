@@ -12,6 +12,10 @@ public class ClickRecorder {
     private final UrlRepository urls;
     private final ClickEventRepository events;
 
+    /**
+     * Updates the counter and inserts its timestamp in one worker transaction.
+     * A missing mapping is ignored. A missing event after an increment rolls back both writes.
+     */
     @Transactional
     public void record(String shortKey) {
         // The update holds the mapping row lock through the event insert.

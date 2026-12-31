@@ -15,6 +15,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+/**
+ * Issues and verifies HS256 tokens whose subject is the account email.
+ * A blank secret creates a process-local key, invalidating tokens on restart.
+ */
 @Service
 public class JwtService {
 

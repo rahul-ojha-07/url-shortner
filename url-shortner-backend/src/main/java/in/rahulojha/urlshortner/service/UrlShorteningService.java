@@ -35,6 +35,15 @@ public class UrlShorteningService {
     private static final int MAX_KEY_ATTEMPTS = 5;
     private static final Duration CACHE_TTL = Duration.ofHours(24);
 
+    /**
+     * Persists a validated request. The unique index decides concurrent claims.
+     * Generated keys can be retried, but a custom alias must match the caller's choice.
+     *
+     * @param request destination and optional alias validated by the controller
+     * @param user owner of the new mapping, or {@code null} for a guest
+     * @return stored key, including the original case of a generated key
+     * @throws AliasConflictException if the requested alias is already taken
+     */
     public String shortenUrl(ShortenRequest request, User user) {
         String alias = request.getCustomAlias();
         boolean custom = alias != null && !alias.isEmpty();
@@ -69,6 +78,10 @@ public class UrlShorteningService {
                 && (sql.getErrorCode() == 1062 || "23505".equals(sql.getSQLState()));
     }
 
+    /**
+     * Resolves a public redirect and queues a click on every hit, including cache hits.
+     * Use a repository lookup for reads that should leave analytics unchanged.
+     */
     public Optional<String> getOriginalUrl(String shortKey) {
         Optional<String> destination = readCache(shortKey);
         if (destination.isEmpty()) {
@@ -92,6 +105,10 @@ public class UrlShorteningService {
         }
     }
 
+    /**
+     * Defers publication when an enclosing transaction could still roll back.
+     * Without transaction synchronization the repository operation has already returned.
+     */
     private void cacheAfterCommit(String key, String value) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             cacheUrl(key, value);

@@ -11,6 +11,10 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Hands redirect events to a bounded, process-local queue. Overload or a failed
+ * write can lose a click. Neither condition should prevent a redirect.
+ */
 @Slf4j
 @Component
 public class ClickDispatcher {

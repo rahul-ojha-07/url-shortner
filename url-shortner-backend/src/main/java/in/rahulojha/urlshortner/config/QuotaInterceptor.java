@@ -14,6 +14,10 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.util.List;
 
+/**
+ * Charges POST attempts before body validation using the immediate peer address.
+ * Each scope has its own Redis window. Redis access failures allow the request through.
+ */
 @Slf4j
 final class QuotaInterceptor implements HandlerInterceptor {
     // Start a fixed window on the first attempt. Rejections never extend its TTL.

@@ -12,6 +12,7 @@ export interface AuthResponse {
   providedIn: 'root'
 })
 export class AuthService {
+  /** Tracks token presence for the UI. Expiration is checked by the backend. */
   private loggedIn = new BehaviorSubject<boolean>(this.hasToken());
   public isLoggedIn$ = this.loggedIn.asObservable();
 

@@ -12,6 +12,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.List;
 
+/**
+ * Uses a configured public origin for HTTPS redirects. Only an explicitly
+ * trusted immediate peer may signal that TLS terminated upstream.
+ */
 final class HttpsRedirectFilter extends OncePerRequestFilter {
     private final URI publicOrigin;
     private final List<String> trustedProxies;

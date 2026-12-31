@@ -35,6 +35,7 @@ export class UrlShortenerService {
 
     constructor(private http: HttpClient, private configService: AppConfigService) { }
 
+    /** Returns only the stored key. Build public links with the configured API origin and preserve key case. */
     shortenUrl(originalUrl: string, customAlias?: string): Observable<ShortenResponse> {
         const payload: ShortenRequest = { url: originalUrl, customAlias };
         return this.http.post<ShortenResponse>(`${this.configService.apiUrl}/api/shorten`, payload);

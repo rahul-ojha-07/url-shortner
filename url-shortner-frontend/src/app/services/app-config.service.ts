@@ -10,6 +10,7 @@ export class AppConfigService {
 
     constructor(private http: HttpClient) { }
 
+    /** Angular waits for this promise before components read the API origin or build share links. */
     loadConfig(): Promise<void> {
         return lastValueFrom(this.http.get('/assets/config.json'))
             .then((config) => {

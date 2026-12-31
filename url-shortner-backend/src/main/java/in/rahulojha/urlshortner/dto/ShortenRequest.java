@@ -11,6 +11,10 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+/**
+ * Validates destinations and the shared key namespace. Keep reserved names
+ * in sync with application routes and apply them to generated keys as well.
+ */
 @Data
 @Builder
 @AllArgsConstructor
