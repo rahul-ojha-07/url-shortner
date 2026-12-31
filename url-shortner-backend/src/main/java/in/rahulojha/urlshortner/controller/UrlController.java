@@ -25,6 +25,10 @@ public class UrlController {
 
     @PostMapping("/api/shorten")
     public ResponseEntity<Map<String, String>> shortenUrl(@RequestBody ShortenRequest request) {
+        if (!request.hasValidUrl()) {
+            return ResponseEntity.badRequest().body(Map.of("url", "Enter an absolute HTTP or HTTPS URL with a host."));
+        }
+
         User user = null;
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof User) {
