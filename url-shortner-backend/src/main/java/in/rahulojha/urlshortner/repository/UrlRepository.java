@@ -2,6 +2,8 @@ package in.rahulojha.urlshortner.repository;
 
 import in.rahulojha.urlshortner.entity.UrlMapping;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import org.springframework.stereotype.Repository;
 
@@ -14,4 +16,8 @@ public interface UrlRepository extends JpaRepository<UrlMapping, Long> {
     java.util.List<UrlMapping> findByUser(in.rahulojha.urlshortner.entity.User user);
 
     boolean existsByShortKey(String shortKey);
+
+    @Modifying
+    @Query("update UrlMapping m set m.clickCount = m.clickCount + 1 where m.shortKey = ?1")
+    int incrementClickCount(String shortKey);
 }
