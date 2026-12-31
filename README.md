@@ -22,22 +22,22 @@ The easiest way to run the application is using Docker Compose.
 
 1.  **Clone the repository**:
     ```bash
-    git clone <repo-url>
+    git clone https://github.com/rahul-ojha-07/url-shortner.git
     cd url-shortner
     ```
 
-2.  **Configure Environment (Optional)**:
-    The `.env` file contains default configurations. You can modify it if needed.
-    ```properties
-    DB_USER=user
-    DB_PASSWORD=password
-    BACKEND_PORT=8080
-    FRONTEND_PORT=80
+2.  **Configure the local environment**
+    On a fresh checkout, copy the example and replace both password placeholders
+    in `.env` before the first start. Keep this file private. MySQL initializes
+    credentials only when its data volume is empty.
+    ```bash
+    cp .env.example .env
     ```
 
 3.  **Start the Stack**:
     ```bash
-    docker-compose -f docker-compose.deploy.yml up -d --build
+    docker compose -f docker-compose.deploy.yml config --quiet
+    docker compose -f docker-compose.deploy.yml up -d --build
     ```
 
 4.  **Access the Application**:
@@ -46,7 +46,7 @@ The easiest way to run the application is using Docker Compose.
 
 5.  **Stop the Stack**:
     ```bash
-    docker-compose -f docker-compose.deploy.yml down
+    docker compose -f docker-compose.deploy.yml down
     ```
 
 ## 🧪 Verification
