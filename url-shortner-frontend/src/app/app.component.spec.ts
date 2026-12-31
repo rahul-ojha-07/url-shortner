@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AppComponent } from './app.component';
-import { ActivatedRoute } from '@angular/router';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AuthService } from './services/auth.service';
 
 describe('AppComponent', () => {
   let component: AppComponent;
@@ -10,7 +12,8 @@ describe('AppComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
-        { provide: ActivatedRoute, useValue: {} }
+        provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn$: of(false) } }
       ]
     }).compileComponents();
 

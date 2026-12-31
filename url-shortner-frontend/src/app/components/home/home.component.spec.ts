@@ -3,24 +3,22 @@ import { HomeComponent } from './home.component';
 import { UrlShortenerService } from '../../services/url-shortener.service';
 import { AppConfigService } from '../../services/app-config.service';
 import { of, throwError } from 'rxjs';
-import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import { AuthService } from '../../services/auth.service';
 
 describe('HomeComponent', () => {
     let component: HomeComponent;
     let fixture: ComponentFixture<HomeComponent>;
-    let mockUrlService: any;
-    let mockConfigService: any;
+    let mockUrlService: jasmine.SpyObj<UrlShortenerService>;
 
     beforeEach(async () => {
-        mockUrlService = jasmine.createSpyObj('UrlShortenerService', ['shortenUrl', 'getAnalytics']);
-        mockConfigService = { apiUrl: 'http://test-api.com' };
+        mockUrlService = jasmine.createSpyObj('UrlShortenerService', ['shortenUrl']);
 
         await TestBed.configureTestingModule({
-            imports: [HomeComponent, FormsModule, CommonModule],
+            imports: [HomeComponent],
             providers: [
                 { provide: UrlShortenerService, useValue: mockUrlService },
-                { provide: AppConfigService, useValue: mockConfigService }
+                { provide: AppConfigService, useValue: { apiUrl: 'http://test-api.com' } },
+                { provide: AuthService, useValue: { isLoggedIn$: of(true) } }
             ]
         }).compileComponents();
 
@@ -36,34 +34,31 @@ describe('HomeComponent', () => {
     it('should shorten URL successfully', () => {
         const mockResponse = { shortKey: 'abc1234' };
         mockUrlService.shortenUrl.and.returnValue(of(mockResponse));
-        mockUrlService.getAnalytics.and.returnValue(of({})); // Mock analytics call
 
         component.originalUrl = 'https://example.com';
-        component.shorten();
+        component.shortenUrl();
 
         expect(component.loading).toBeFalse();
-        expect(component.shortKey).toBe('abc1234');
         expect(component.shortUrl).toBe('http://test-api.com/abc1234');
-        expect(mockUrlService.shortenUrl).toHaveBeenCalledWith('https://example.com');
+        expect(mockUrlService.shortenUrl).toHaveBeenCalledWith('https://example.com', '');
     });
 
     it('should handle shorten error', () => {
         mockUrlService.shortenUrl.and.returnValue(throwError(() => new Error('Error')));
 
         component.originalUrl = 'https://example.com';
-        component.shorten();
+        component.shortenUrl();
 
         expect(component.loading).toBeFalse();
         expect(component.error).toBe('Failed to shorten URL. Please try again.');
     });
 
-    it('should fetch analytics', () => {
-        const mockAnalytics = { clickCount: 5 };
-        mockUrlService.getAnalytics.and.returnValue(of(mockAnalytics));
-
-        component.shortKey = 'abc1234';
-        component.fetchAnalytics();
-
-        expect(component.analytics).toEqual(mockAnalytics as any);
+    it('should submit the selected alias', () => {
+        mockUrlService.shortenUrl.and.returnValue(of({ shortKey: 'custom' }));
+        component.customAlias = 'custom';
+        component.originalUrl = 'https://example.com';
+        component.shortenUrl();
+        expect(mockUrlService.shortenUrl).toHaveBeenCalledWith(component.originalUrl, 'custom');
+        expect(component.shortUrl).toBe('http://test-api.com/custom');
     });
 });

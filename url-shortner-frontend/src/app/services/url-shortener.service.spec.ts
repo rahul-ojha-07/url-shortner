@@ -41,7 +41,7 @@ describe('UrlShortenerService', () => {
 
         const req = httpMock.expectOne('http://test-api.com/api/shorten');
         expect(req.request.method).toBe('POST');
-        expect(req.request.body).toEqual({ url: originalUrl });
+        expect(req.request.serializeBody()).toEqual(JSON.stringify({ url: originalUrl }));
         req.flush(mockResponse);
     });
 
