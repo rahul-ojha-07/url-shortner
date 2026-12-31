@@ -64,7 +64,8 @@ class AnalyticsControllerTest {
         for (String key : new String[]{"abc", "missing"}) {
             mvc.perform(get("/api/analytics/{key}", key).header("Authorization", auth))
                     .andExpect(status().isNotFound())
-                    .andExpect(content().string(""));
+                    .andExpect(jsonPath("$.status").value(404))
+                    .andExpect(jsonPath("$.message").value("Resource not found."));
         }
     }
 
@@ -81,7 +82,9 @@ class AnalyticsControllerTest {
         createLink(account("owner@example.org"));
         when(shortening.getOriginalUrl("abc")).thenReturn(Optional.of("https://example.com"));
         mvc.perform(get("/abc")).andExpect(status().isFound()).andExpect(redirectedUrl("https://example.com"));
-        mvc.perform(get("/api/analytics/abc")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/analytics/abc")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").isNotEmpty());
     }
 
     @Test

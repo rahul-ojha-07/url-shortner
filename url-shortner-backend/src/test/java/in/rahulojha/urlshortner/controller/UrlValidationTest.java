@@ -2,6 +2,7 @@ package in.rahulojha.urlshortner.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import in.rahulojha.urlshortner.dto.ShortenRequest;
+import in.rahulojha.urlshortner.exception.ApiExceptionHandler;
 import in.rahulojha.urlshortner.service.UrlShorteningService;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -17,7 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class UrlValidationTest {
     private final UrlShorteningService service = mock(UrlShorteningService.class);
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new UrlController(service)).build();
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new UrlController(service))
+            .setControllerAdvice(new ApiExceptionHandler()).build();
     private final ObjectMapper mapper = new ObjectMapper();
 
     @ParameterizedTest
@@ -28,7 +30,7 @@ class UrlValidationTest {
         mvc.perform(post("/api/shorten").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsBytes(new ShortenRequest("https://example.org", alias))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.customAlias").isNotEmpty());
+                .andExpect(jsonPath("$.fields.customAlias").isNotEmpty());
         verifyNoInteractions(service);
     }
 
@@ -52,7 +54,7 @@ class UrlValidationTest {
         mvc.perform(post("/api/shorten").contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsBytes(new ShortenRequest(url, null))))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.url", containsString("HTTP")));
+                .andExpect(jsonPath("$.fields.url", containsString("HTTP")));
         verifyNoInteractions(service);
     }
 

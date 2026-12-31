@@ -53,6 +53,16 @@ describe('HomeComponent', () => {
         expect(component.error).toBe('Failed to shorten URL. Please try again.');
     });
 
+    it('shows field instructions for conflicts', () => {
+        mockUrlService.shortenUrl.and.returnValue(throwError(() => ({
+            status: 409,
+            error: { message: 'Conflict', fields: { customAlias: 'Choose another alias.' } }
+        })));
+        component.shortenUrl();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Choose another alias.');
+    });
+
     it('should submit the selected alias', () => {
         mockUrlService.shortenUrl.and.returnValue(of({ shortKey: 'custom' }));
         component.customAlias = 'custom';

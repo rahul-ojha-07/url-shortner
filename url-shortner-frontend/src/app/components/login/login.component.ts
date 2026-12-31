@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { apiErrorMessage } from '../../services/api-error';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -26,8 +27,8 @@ export class LoginComponent {
       next: () => {
         this.router.navigate(['/']);
       },
-      error: () => {
-        this.error = 'Invalid email or password.';
+      error: (err) => {
+        this.error = apiErrorMessage(err, 'Unable to sign in. Please try again.');
         this.loading = false;
       }
     });

@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { apiErrorMessage } from '../../services/api-error';
 import { RouterLink } from '@angular/router';
 import { UrlShortenerService, UrlMapping } from '../../services/url-shortener.service';
 import { AppConfigService } from '../../services/app-config.service';
@@ -36,9 +37,8 @@ export class DashboardComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        this.error = 'Failed to load your URLs.';
+        this.error = apiErrorMessage(err, 'Failed to load your URLs. Please try again.');
         this.loading = false;
-        console.error(err);
       }
     });
   }

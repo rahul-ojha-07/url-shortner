@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { apiErrorMessage } from '../../services/api-error';
 import { FormsModule } from '@angular/forms';
 import { UrlShortenerService } from '../../services/url-shortener.service';
 import { AuthService } from '../../services/auth.service';
@@ -40,7 +41,7 @@ export class HomeComponent {
         this.loading = false;
       },
       error: (err) => {
-        this.error = 'Failed to shorten URL. ' + (err.error?.message || 'Please try again.');
+        this.error = apiErrorMessage(err, 'Failed to shorten URL. Please try again.');
         this.loading = false;
       }
     });
