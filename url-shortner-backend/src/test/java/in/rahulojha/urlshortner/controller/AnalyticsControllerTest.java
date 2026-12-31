@@ -1,71 +1,92 @@
 package in.rahulojha.urlshortner.controller;
 
 import in.rahulojha.urlshortner.entity.ClickEvent;
+import in.rahulojha.urlshortner.entity.Role;
 import in.rahulojha.urlshortner.entity.UrlMapping;
+import in.rahulojha.urlshortner.entity.User;
 import in.rahulojha.urlshortner.repository.UrlRepository;
+import in.rahulojha.urlshortner.repository.UserRepository;
+import in.rahulojha.urlshortner.service.JwtService;
+import in.rahulojha.urlshortner.service.UrlShorteningService;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
-import java.util.Collections;
 import java.util.Optional;
 
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-
-@WebMvcTest(AnalyticsController.class)
-@AutoConfigureMockMvc(addFilters = false)
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
 class AnalyticsControllerTest {
+    @Autowired private MockMvc mvc;
+    @Autowired private UserRepository users;
+    @Autowired private UrlRepository urls;
+    @Autowired private EntityManager em;
+    @Autowired private JwtService jwt;
+    @MockitoBean private UrlShorteningService shortening;
 
-        @Autowired
-        private MockMvc mockMvc;
+    private User account(String email) {
+        return users.save(User.builder().email(email).role(Role.USER).build());
+    }
 
-        @MockBean
-        private UrlRepository urlRepository;
+    private void createLink(User owner) {
+        UrlMapping link = urls.save(UrlMapping.builder().user(owner).shortKey("abc")
+                .destinationUrl("https://example.com").clickCount(1L).build());
+        em.persist(ClickEvent.builder().urlMapping(link).build());
+        em.flush();
+        em.clear();
+    }
 
-        @MockBean
-        private in.rahulojha.urlshortner.service.JwtService jwtService;
+    @Test
+    void ownerCanSeePrivateAnalytics() throws Exception {
+        User owner = account("owner@example.org");
+        createLink(owner);
+        mvc.perform(get("/api/analytics/abc").header("Authorization", "Bearer " + jwt.generateToken(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shortKey").value("abc"))
+                .andExpect(jsonPath("$.clickCount").value(1))
+                .andExpect(jsonPath("$.recentClicks.length()").value(1));
+    }
 
-        @MockBean
-        private org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
-
-        @Test
-        void getAnalytics_shouldReturnData_whenKeyExists() throws Exception {
-                // Arrange
-                String shortKey = "abcdefg";
-                UrlMapping mapping = UrlMapping.builder()
-                                .shortKey(shortKey)
-                                .destinationUrl("https://example.com")
-                                .clickCount(10L)
-                                .createdAt(Instant.now())
-                                .clickEvents(Collections.singletonList(
-                                                ClickEvent.builder().clickedAt(Instant.now()).build()))
-                                .build();
-
-                when(urlRepository.findByShortKey(shortKey)).thenReturn(Optional.of(mapping));
-
-                // Act & Assert
-                mockMvc.perform(get("/api/analytics/{shortKey}", shortKey))
-                                .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.shortKey").value(shortKey))
-                                .andExpect(jsonPath("$.clickCount").value(10));
+    @Test
+    void otherAccountsCannotDistinguishPrivateAndMissingLinks() throws Exception {
+        createLink(account("owner@example.org"));
+        String auth = "Bearer " + jwt.generateToken(account("viewer@example.org"));
+        for (String key : new String[]{"abc", "missing"}) {
+            mvc.perform(get("/api/analytics/{key}", key).header("Authorization", auth))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().string(""));
         }
+    }
 
-        @Test
-        void getAnalytics_shouldReturn404_whenKeyNotFound() throws Exception {
-                // Arrange
-                when(urlRepository.findByShortKey(anyString())).thenReturn(Optional.empty());
+    @Test
+    void anonymousLinksHaveNoAnalyticsViewer() throws Exception {
+        createLink(null);
+        String auth = "Bearer " + jwt.generateToken(account("viewer@example.org"));
+        mvc.perform(get("/api/analytics/abc").header("Authorization", auth))
+                .andExpect(status().isNotFound());
+    }
 
-                // Act & Assert
-                mockMvc.perform(get("/api/analytics/unknown"))
-                                .andExpect(status().isNotFound());
-        }
+    @Test
+    void signedOutVisitorsCanRedirectButCannotReadAnalytics() throws Exception {
+        createLink(account("owner@example.org"));
+        when(shortening.getOriginalUrl("abc")).thenReturn(Optional.of("https://example.com"));
+        mvc.perform(get("/abc")).andExpect(status().isFound()).andExpect(redirectedUrl("https://example.com"));
+        mvc.perform(get("/api/analytics/abc")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void invalidTokenRequiresSignIn() throws Exception {
+        mvc.perform(get("/api/analytics/abc").header("Authorization", "Bearer invalid"))
+                .andExpect(status().isUnauthorized());
+    }
 }

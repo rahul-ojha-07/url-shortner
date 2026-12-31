@@ -1,0 +1,38 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { UrlShortenerService } from '../../services/url-shortener.service';
+import { AnalyticsComponent } from './analytics.component';
+
+describe('Analytics access', () => {
+  const service = jasmine.createSpyObj<UrlShortenerService>('UrlShortenerService', ['getAnalytics']);
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [AnalyticsComponent],
+      providers: [provideRouter([]), { provide: UrlShortenerService, useValue: service }]
+    });
+  });
+
+  for (const status of [401, 403, 404]) {
+    it(`clears previous details and offers the right next step for ${status}`, () => {
+      const fixture = TestBed.createComponent(AnalyticsComponent);
+      const component = fixture.componentInstance;
+      service.getAnalytics.and.returnValues(
+        of({ shortKey: 'mine', clickCount: 1, destinationUrl: 'https://example.org', createdAt: '', recentClicks: [] }),
+        throwError(() => ({ status }))
+      );
+      component.shortKey = 'mine';
+      component.lookupAnalytics();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('https://example.org');
+      component.shortKey = 'other';
+      component.lookupAnalytics();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain('https://example.org');
+      const alert = fixture.nativeElement.querySelector('[role="alert"]');
+      expect(alert?.textContent).toContain(status === 401 ? 'Sign in' : 'your own links');
+      expect(!!alert?.querySelector('a[href="/login"]')).toBe(status === 401);
+    });
+  }
+});

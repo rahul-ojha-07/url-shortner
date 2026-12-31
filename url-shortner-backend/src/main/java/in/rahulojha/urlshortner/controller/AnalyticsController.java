@@ -2,9 +2,11 @@ package in.rahulojha.urlshortner.controller;
 
 import in.rahulojha.urlshortner.dto.AnalyticsResponse;
 import in.rahulojha.urlshortner.entity.ClickEvent;
+import in.rahulojha.urlshortner.entity.User;
 import in.rahulojha.urlshortner.repository.UrlRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,8 +22,12 @@ public class AnalyticsController {
 
     @GetMapping("/{shortKey}")
     @Transactional(readOnly = true)
-    public ResponseEntity<AnalyticsResponse> getAnalytics(@PathVariable String shortKey) {
+    public ResponseEntity<AnalyticsResponse> getAnalytics(@PathVariable String shortKey,
+                                                          @AuthenticationPrincipal User viewer) {
+        // Anonymous links have no owner. Hide inaccessible links behind the same 404 as missing keys.
         return urlRepository.findByShortKey(shortKey)
+                .filter(mapping -> viewer != null && viewer.getId() != null && mapping.getUser() != null
+                        && viewer.getId().equals(mapping.getUser().getId()))
                 .map(mapping -> {
                     List<java.time.Instant> recentClicks = mapping.getClickEvents().stream()
                             .sorted((a, b) -> b.getClickedAt().compareTo(a.getClickedAt())) // Descending
