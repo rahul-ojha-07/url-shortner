@@ -37,9 +37,12 @@ sequenceDiagram
     participant D as MySQL
     participant W as Click worker
     V->>A: GET /guide
-    A->>R: GET redirect:guide
+    A->>R: GET redirect:v2:guide
     alt Cache hit
         R-->>A: Destination
+        opt Owner link
+            A->>D: Check active revision, retry as miss on mismatch
+        end
     else Miss or Redis read failure
         A->>D: Find mapping by key
         D-->>A: Mapping or empty
@@ -61,7 +64,9 @@ sequenceDiagram
     end
 ```
 
-Redis stores a destination under `redirect:<stored key>`. An optional UTC deadline precedes the URL, separated by a newline. The service checks that deadline even on a hit. Legacy raw keys are ignored and expire naturally. Always share the returned key spelling.
+Redis stores a destination under `redirect:v2:<stored key>`. An optional UTC deadline precedes the URL, separated by a newline. The service checks that deadline even on a hit. Legacy keys expire naturally. Guest links are immutable and need no database read on a hit.
+
+Owner entries begin with an `owner:<revision>` line. Each edit, pause, resume, deletion or restore advances the revision in MySQL. A hit costs one indexed lookup for the current active, undeleted revision. A missing or mismatched revision forces a locked reload, so restoring an old Redis snapshot cannot undo an owner change. Click recording leaves the revision unchanged.
 
 On a miss, [RedirectCache](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/service/RedirectCache.java) holds a shared database row lock while checking the link and publishing the destination. Owner updates acquire an exclusive lock and evict the stored key before commit. This prevents a concurrent cache fill from restoring the old destination after an edit. A failed eviction rolls back the update. A failed database commit leaves the cache cold so the next lookup reads the unchanged link.
 
@@ -83,7 +88,7 @@ erDiagram
 | `url_mapping` | Generated ID, unique short key, destination text, creation time, count, nullable owner | [UrlMapping](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/UrlMapping.java) omits the owner and event collection from dashboard JSON. |
 | `click_event` | Generated ID, mapping reference, timestamp | [ClickEvent](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/ClickEvent.java) stores one timestamp per recorded click. |
 
-[AnalyticsController](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/controller/AnalyticsController.java) compares owner and viewer IDs before accessing events. Its read-only transaction keeps lazy associations available. It loads the event collection, sorts it in memory and returns at most 20 timestamps. **The response limit does not cap stored history or database reads.** For high-volume links, consider an ordered, limited repository query and an index on mapping ID and timestamp.
+[AnalyticsController](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/controller/AnalyticsController.java) compares owner and viewer IDs before querying events. The repository selects up to 20 timestamps using `idx_recent_clicks` on mapping ID, descending timestamp and descending event ID. The mapping supplies the lifetime counter. The event collection stays unloaded.
 
 ## What to test after a change
 

@@ -40,7 +40,19 @@ Set environment variables in the shell that launches Gradle. Spring does not aut
 | `APP_QUOTA_LOGIN_LIMIT` / `APP_QUOTA_LOGIN_SECONDS` | 10 / 60 | Sign-in attempts |
 | `APP_QUOTA_REGISTER_LIMIT` / `APP_QUOTA_REGISTER_SECONDS` | 5 / 600 | Registration attempts |
 
-The root stack uses `DB_NAME` to build `DB_URL`, `DB_ROOT_PASSWORD` for MySQL initialization, and `BACKEND_PORT` and `FRONTEND_PORT` for host port mappings. Its CORS list includes the configured localhost frontend port. Hibernate updates the schema at startup and SQL logging is enabled. Review both settings and the local JDBC options before deployment.
+The root stack uses `DB_NAME` to build `DB_URL`, `DB_ROOT_PASSWORD` for MySQL initialization, and `BACKEND_PORT` and `FRONTEND_PORT` for host port mappings. Its CORS list includes the configured localhost frontend port. Review SQL logging and the local JDBC options before deployment.
+
+## MySQL upgrades
+
+Flyway runs [versioned migrations](src/main/resources/db/migration) before Hibernate validates the schema. Empty databases start with V1. A nonempty database without Flyway history is automatically marked as V1, so check that it contains the complete Phase 5 schema and take a backup before the first upgrade. V2 indexes recent clicks and V3 adds the redirect revision. The database user needs permission to create and alter tables and indexes. Stop older app instances before upgrading because they cannot advance revisions.
+
+Rehearse on two isolated MySQL 8 databases, one empty and one populated from the previous schema. Start the backend twice on each. Check that the second startup reports no pending migrations and that owners, short keys, expiry, counters and event rows still match. On a mapping with a long history, verify that the plan uses `idx_recent_clicks` without a filesort.
+
+```sql
+SELECT version, type, success FROM flyway_schema_history ORDER BY installed_rank;
+EXPLAIN SELECT clicked_at FROM click_event
+WHERE url_mapping_id = 1 ORDER BY clicked_at DESC, id DESC LIMIT 20;
+```
 
 ## Sessions
 

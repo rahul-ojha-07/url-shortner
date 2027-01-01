@@ -1,6 +1,6 @@
 # LinkSnap development plan
 
-**Next up — Phase 4.** Start with cache consistency ([#48](https://github.com/rahul-ojha-07/url-shortner/issues/48)) and the analytics query ([#9](https://github.com/rahul-ojha-07/url-shortner/issues/9)). They can run in parallel. Prepare the Flyway baseline ([#52](https://github.com/rahul-ojha-07/url-shortner/issues/52)) before adding tables or indexes. Keep CI, Docker, infrastructure and deployment changes on hold.
+**Next up — Phase 3 regression coverage.** Start with deterministic validation and access tests (#74 and #76). Phase 4A–4C are verified. Backup automation (#90), CI and infrastructure work remain on hold.
 
 Backlog snapshot on 2027-01-01 at `9367b1f` · [95 open issues](https://github.com/rahul-ojha-07/url-shortner/issues) · 86 work items and 9 tracking epics. Each work item has one primary phase below. Phase numbers preserve the original plan. GitHub milestones track releases separately.
 
@@ -10,8 +10,8 @@ Backlog snapshot on 2027-01-01 at `9367b1f` · [95 open issues](https://github.c
 | --- | --- | --- |
 | 1 · Core fixes | Complete | Redirect latency, atomic clicks, validation, analytics ownership, repository hygiene, creation quotas and Redis fallback |
 | 2 · Application security | Application work complete | Alias collisions, API errors, authentication quotas and HTTPS/CORS. Environment separation remains on hold. |
-| 3 · Testing and automation | Pending, partly on hold | Run local regression work alongside Phase 4. Defer CI and container tooling. |
-| 4 · Scalability and architecture | **Start here** | Query cost, cache correctness, schema evolution, failure recovery and backups |
+| 3 · Testing and automation | Pending, partly on hold | Expand local regression coverage. Defer CI and container tooling. |
+| 4 · Scalability and architecture | 4A–4C verified | Query cost, cache correctness, schema evolution, failure recovery and backups |
 | 5 · Link management | Delivered | Editing, soft deletion, pause/resume, expiration and dashboard pagination. Verify overlapping tickets in Phase 7. |
 
 ## Phase 4 — Scalability and architecture
@@ -24,9 +24,9 @@ Backlog snapshot on 2027-01-01 at `9367b1f` · [95 open issues](https://github.c
 | 4C | [#80](https://github.com/rahul-ojha-07/url-shortner/issues/80) · Outages and recovery | Bound response times with Redis unavailable and a stalled click worker. Check dropped-event reporting, recovery without restart and cache refill. |
 | Hold | [#90](https://github.com/rahul-ojha-07/url-shortner/issues/90) · MySQL backups | When DevOps resumes, restore a backup to an isolated database and reconcile row counts and sample links before relying on it. |
 
-**Cache decision.** Phase 5 evicts under the database write lock before commit. An eviction failure rolls back the update. The issue asks for post-commit invalidation. Test the existing behavior first and reconcile that timing requirement explicitly. Moving eviction alone can leave a window for stale redirects. Keep the issue open until the chosen approach satisfies the agreed criteria.
+**Cache decision.** Keep eviction under the write lock before commit so a failed eviction can roll back the mutation. The revision change becomes visible at commit and invalidates any older owner entry, including a restored snapshot. MySQL lifecycle tests covered the cold-read race and rollback. With disposable Redis paused, the redirect took 624 ms and the update returned 503. After recovery, four successful redirects produced four clicks. Replayed entries produced no redirects for disabled links.
 
-**Schema decision.** The application still uses Hibernate `ddl-auto=update`. Use a disposable MySQL copy for the migration rehearsal. Route any new index required by the analytics query through Flyway. Leave live databases and deployment settings untouched.
+**Schema verification.** Flyway upgraded empty and populated MySQL 8 databases to V3. Both second starts reported no migrations. The seeded owner, alias, expiry and 1,000 events survived. EXPLAIN used idx_recent_clicks without filesort. The backend suite passed all 107 tests including queue overload, dropped-event logging and worker recovery.
 
 ## Phase 3 — Testing and automation
 

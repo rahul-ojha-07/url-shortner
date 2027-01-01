@@ -3,11 +3,15 @@ package in.rahulojha.urlshortner.service;
 import in.rahulojha.urlshortner.controller.UrlController;
 import in.rahulojha.urlshortner.repository.UrlRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.HttpStatus;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -20,7 +24,8 @@ class ClickDispatcherTest {
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
 
     @Test
-    void blockedWorkerAndFullQueueNeverDelayOrFailCachedRedirects() throws Exception {
+    @ExtendWith(OutputCaptureExtension.class)
+    void blockedWorkerAndFullQueueNeverDelayOrFailCachedRedirects(CapturedOutput output) throws Exception {
         var started = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         var requestThread = Thread.currentThread();
@@ -41,15 +46,22 @@ class ClickDispatcherTest {
             var controller = new UrlController(new UrlShorteningService(urls, cache, clock, dispatcher));
             assertRedirect(controller, "first");
             assertTrue(started.await(2, TimeUnit.SECONDS));
-            assertRedirect(controller, "queued");
-            assertRedirect(controller, "rejected");
+            assertTimeoutPreemptively(Duration.ofSeconds(1), () -> {
+                assertRedirect(controller, "queued");
+                assertRedirect(controller, "rejected");
+            });
+            assertTrue(output.getAll().contains("Dropped click because the tracking queue is full"));
+            release.countDown();
+            verify(recorder, timeout(2000)).record("queued");
+            assertTrue(output.getAll().contains("Dropped click after recording failed"));
+            assertRedirect(controller, "recovered");
+            verify(recorder, timeout(2000)).record("recovered");
             verifyNoInteractions(urls);
         } finally {
             release.countDown();
             dispatcher.close();
         }
         verify(recorder).record("first");
-        verify(recorder).record("queued");
         verifyNoMoreInteractions(recorder);
     }
 
