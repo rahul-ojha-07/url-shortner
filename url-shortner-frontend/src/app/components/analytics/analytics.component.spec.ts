@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of, throwError } from 'rxjs';
 import { UrlShortenerService } from '../../services/url-shortener.service';
 import { AnalyticsComponent } from './analytics.component';
@@ -10,8 +11,25 @@ describe('Analytics access', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [AnalyticsComponent],
-      providers: [provideRouter([]), { provide: UrlShortenerService, useValue: service }]
+      providers: [provideRouter([{ path: 'analytics', component: AnalyticsComponent }]),
+        { provide: UrlShortenerService, useValue: service }]
     });
+  });
+
+  it('loads the selected link automatically and clears it for manual lookup', async () => {
+    service.getAnalytics.calls.reset();
+    service.getAnalytics.and.returnValue(of({
+      shortKey: 'GUqrRhf', clickCount: 1, destinationUrl: 'https://example.org', createdAt: '', recentClicks: []
+    }));
+    const harness = await RouterTestingHarness.create();
+    const component = await harness.navigateByUrl('/analytics?shortKey=GUqrRhf', AnalyticsComponent);
+    expect(component.shortKey).toBe('GUqrRhf');
+    expect(harness.routeNativeElement?.textContent).toContain('https://example.org');
+
+    await harness.navigateByUrl('/analytics', AnalyticsComponent);
+    expect(component.shortKey).toBe('');
+    expect(component.analytics).toBeNull();
+    expect(service.getAnalytics).toHaveBeenCalledOnceWith('GUqrRhf');
   });
 
   for (const status of [401, 403, 404]) {

@@ -1,7 +1,9 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { UrlShortenerService, AnalyticsResponse } from '../../services/url-shortener.service';
 
@@ -19,17 +21,31 @@ export class AnalyticsComponent {
   error: string = '';
   signInRequired = false;
 
-  constructor(private urlService: UrlShortenerService) { }
+  private request?: Subscription;
+
+  constructor(private urlService: UrlShortenerService, route: ActivatedRoute) {
+    route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      this.request?.unsubscribe();
+      this.loading = false;
+      this.shortKey = params.get('shortKey') ?? '';
+      this.lookupAnalytics();
+    });
+  }
 
   lookupAnalytics() {
-    if (!this.shortKey || this.loading) return;
+    if (this.loading) return;
 
-    this.loading = true;
     this.error = '';
     this.signInRequired = false;
     this.analytics = null;
+    if (!this.shortKey) return;
+    if (!/^[A-Za-z0-9_-]{1,10}$/.test(this.shortKey)) {
+      this.error = 'Enter a valid link code.';
+      return;
+    }
 
-    this.urlService.getAnalytics(this.shortKey).subscribe({
+    this.loading = true;
+    this.request = this.urlService.getAnalytics(this.shortKey).subscribe({
       next: (data) => {
         this.analytics = data;
         this.loading = false;

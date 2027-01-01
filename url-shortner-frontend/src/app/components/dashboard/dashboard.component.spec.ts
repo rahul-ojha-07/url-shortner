@@ -59,6 +59,14 @@ describe('DashboardComponent', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
   }
 
+  it('links each Analyze action to its own short code', () => {
+    page([link, { ...link, shortKey: 'GUqrRhf' }]);
+    const actions = Array.from(view.querySelectorAll('a')).filter(a => a.textContent?.trim() === 'Analyze');
+    expect(actions.map(a => a.getAttribute('href'))).toEqual([
+      '/analytics?shortKey=AbC', '/analytics?shortKey=GUqrRhf'
+    ]);
+  });
+
   it('requests pages, resets on search and sorts empty results on the server', () => {
     const first = page([link], 2);
     expect(first.get('page')).toBe('0');

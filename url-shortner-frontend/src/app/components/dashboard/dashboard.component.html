@@ -72,7 +72,8 @@
               <button *ngIf="!expired(link)" class="btn-secondary" (click)="update(link, { active: !link.active })">
                 {{ link.active ? 'Pause' : 'Resume' }}
               </button>
-              <a routerLink="/analytics" class="px-2 py-2 font-semibold text-brand-700 dark:text-brand-300">Analyze</a>
+              <a routerLink="/analytics" [queryParams]="{ shortKey: link.shortKey }"
+                 class="px-2 py-2 font-semibold text-brand-700 dark:text-brand-300">Analyze</a>
               <button class="px-2 py-2 font-semibold text-red-700 dark:text-red-300" (click)="select(link, 'delete')">Delete</button>
             </ng-container>
           </fieldset>
