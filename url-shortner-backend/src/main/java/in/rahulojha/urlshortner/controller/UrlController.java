@@ -3,9 +3,6 @@ package in.rahulojha.urlshortner.controller;
 import in.rahulojha.urlshortner.dto.ShortenRequest;
 import in.rahulojha.urlshortner.dto.LinkChange;
 import in.rahulojha.urlshortner.entity.User;
-import in.rahulojha.urlshortner.entity.UrlMapping;
-import org.springframework.web.server.ResponseStatusException;
-import java.util.List;
 import in.rahulojha.urlshortner.exception.InvalidFieldsException;
 import in.rahulojha.urlshortner.service.UrlShorteningService;
 import lombok.RequiredArgsConstructor;
@@ -63,15 +60,5 @@ public class UrlController {
                         .location(requireNonNull(URI.create(url)))
                         .<Void>build())
                 .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    @GetMapping("/api/my-urls")
-    public ResponseEntity<List<UrlMapping>> getUserUrls() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof User) {
-            User user = (User) authentication.getPrincipal();
-            return ResponseEntity.ok(urlShorteningService.getUserUrls(user));
-        }
-        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
     }
 }

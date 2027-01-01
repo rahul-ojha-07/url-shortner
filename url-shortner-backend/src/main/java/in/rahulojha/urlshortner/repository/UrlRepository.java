@@ -21,8 +21,6 @@ public interface UrlRepository extends JpaRepository<UrlMapping, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<UrlMapping> findByShortKeyAndUserId(String shortKey, Long userId);
 
-    java.util.List<UrlMapping> findByUser(in.rahulojha.urlshortner.entity.User user);
-
     boolean existsByShortKey(String shortKey);
 
     @Modifying

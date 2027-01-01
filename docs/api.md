@@ -10,7 +10,8 @@ Use `http://localhost:8080` locally. Send JSON with `Content-Type: application/j
 | POST | `/api/auth/authenticate` | Public | 200 with a token |
 | POST | `/api/shorten` | Optional token | 200 with a key |
 | GET | `/{shortKey}` | Public | 302 with a `Location` header |
-| GET | `/api/my-urls` | Signed in | 200 with an array of links |
+| GET | `/api/my-urls` | Signed in | 200 with a page of links |
+| PATCH | `/api/my-urls/{shortKey}` | Owner | 204 with an empty body |
 | GET | `/api/analytics/{shortKey}` | Owner | 200 with counts and timestamps |
 
 ## Try the full workflow
@@ -65,6 +66,7 @@ Invalid credentials return 401. Duplicate registration has no dedicated conflict
 ```
 
 - `url` must parse as an absolute HTTP or HTTPS URI with a host. The server does not check destination availability.
+- Both guests and account holders can set `expiresAt` to a future ISO 8601 timestamp such as `2035-06-10T09:00:00Z`. The UI converts local time to UTC. Omit it for a link with no expiration.
 - Omit `customAlias`, send `null` or use `""` for a generated seven-character key. Generated keys use digits and upper- and lowercase ASCII letters. Always preserve the returned spelling.
 - A custom alias must match `[A-Za-z0-9_-]{1,10}`. Whitespace is invalid. The server lowercases aliases and returns 409 for a taken alias.
 - Reserved names are `api`, `analytics`, `dashboard`, `login`, `register`, `assets`, `error`, `actuator`, `auth`, `shorten`, `my-urls` and `swagger-ui`, in any case.
@@ -78,22 +80,46 @@ HTTP/1.1 302 Found
 Location: https://example.org/docs
 ```
 
-A missing key returns 404 with an empty body. In production an insecure request can first receive a [308 HTTPS redirect](transport.md).
+A missing, paused or deleted key returns 404 with an empty body. An active link returns 410 at or after its expiration time. Neither response records a click. In production an insecure request can first receive a [308 HTTPS redirect](transport.md).
+
+## Manage a link
+
+Use the bearer header and key from the workflow above. Send one change per request.
+
+```bash
+curl -i -X PATCH "$base/api/my-urls/$key" -H "$auth" -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.org/revised"}'
+```
+
+| JSON body | Result |
+| --- | --- |
+| `{"url":"https://example.org/revised"}` | Change the destination while retaining the key and history. |
+| `{"active":false}` or `{"active":true}` | Pause or resume. The original expiry still applies. |
+| `{"deleted":true}` or `{"deleted":false}` | Delete or restore. The key remains reserved and the prior pause state is preserved. |
+
+Only the owner can make changes. Other accounts receive 404. Restore a deleted link before editing it. If cache eviction fails, the API returns 503 and rolls back the change. Retry when Redis recovers.
 
 ## List my links
 
-`GET /api/my-urls` returns all links owned by the caller, or `[]`. There is no pagination or guaranteed ordering. The user record and event collection are excluded.
+`GET /api/my-urls?page=0&size=10&sort=createdAt&direction=desc&search=docs` returns a page scoped to the caller, including deleted links. Clients that previously read an array should read `content`. An empty page has `content: []`.
+
+The example uses the default zero-based page, size and ordering. Sizes range from 1 to 100. Sort by `createdAt`, `shortKey`, `clickCount` or `destinationUrl` in `asc` or `desc` order. The ID breaks ties. The optional search matches a literal substring of the key or destination, ignoring case.
 
 ```json
-[
-  {
+{
+  "content": [{
     "id": 7,
     "shortKey": "docs_24",
     "destinationUrl": "https://example.org/docs",
     "createdAt": "2026-06-10T08:00:00Z",
-    "clickCount": 2
-  }
-]
+    "clickCount": 2,
+    "active": true,
+    "deleted": false,
+    "expiresAt": null
+  }],
+  "totalPages": 1,
+  "totalElements": 1
+}
 ```
 
 ## Read analytics

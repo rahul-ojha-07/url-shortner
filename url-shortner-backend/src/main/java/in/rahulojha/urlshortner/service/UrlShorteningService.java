@@ -108,10 +108,6 @@ public class UrlShorteningService {
         cache.evict(link.getShortKey());
     }
 
-    public java.util.List<UrlMapping> getUserUrls(User user) {
-        return urlRepository.findByUser(user);
-    }
-
     private String generateShortKey() {
         StringBuilder key = new StringBuilder(SHORT_KEY_LENGTH);
         for (int i = 0; i < SHORT_KEY_LENGTH; i++) {

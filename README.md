@@ -16,7 +16,7 @@
 
 > `http://localhost:8080/guide` → `https://example.org/resources/getting-started?lang=en`
 
-Create a link as a guest, or sign in first to keep it in your dashboard. Anyone with the link can follow it. Only its owner can see the click count and the 20 most recent click times.
+Create a link with an optional expiration time. Sign in first to keep it in your dashboard, where you can search, sort, edit, pause, delete and restore links. Only the owner can see the click count and the 20 most recent click times.
 
 | | Guest | Signed in |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ flowchart LR
     Browser -->|Follow redirect| Site[Destination]
 ```
 
-MySQL owns the link records. Redis caches destinations for 24 hours. **Cache expiry does not expire a link.** If Redis is down, lookups fall back to MySQL and request quotas temporarily stop being enforced.
+MySQL owns the link records. Redis caches destinations for up to 24 hours, capped by the link’s expiration. If Redis is down, lookups fall back to MySQL and request quotas temporarily stop being enforced. Link updates return 503 until the cache can be safely invalidated.
 
 ## Developer guides
 

@@ -65,7 +65,11 @@ export class UrlShortenerService {
         return this.http.get<AnalyticsResponse>(`${this.configService.apiUrl}/api/analytics/${shortKey}`);
     }
 
-    getMyUrls(): Observable<UrlMapping[]> {
-        return this.http.get<UrlMapping[]>(`${this.configService.apiUrl}/api/my-urls`);
+    getMyUrls(query: LinkQuery): Observable<LinkPage> {
+        return this.http.get<LinkPage>(`${this.configService.apiUrl}/api/my-urls`, { params: { ...query } });
+    }
+
+    updateLink(shortKey: string, change: LinkChange): Observable<void> {
+        return this.http.patch<void>(`${this.configService.apiUrl}/api/my-urls/${encodeURIComponent(shortKey)}`, change);
     }
 }
