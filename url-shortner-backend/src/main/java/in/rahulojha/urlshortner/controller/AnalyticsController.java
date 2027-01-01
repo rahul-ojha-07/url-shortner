@@ -1,7 +1,7 @@
 package in.rahulojha.urlshortner.controller;
 
 import in.rahulojha.urlshortner.dto.AnalyticsResponse;
-import in.rahulojha.urlshortner.entity.ClickEvent;
+import in.rahulojha.urlshortner.repository.ClickEventRepository;
 import in.rahulojha.urlshortner.entity.User;
 import in.rahulojha.urlshortner.repository.UrlRepository;
 import lombok.RequiredArgsConstructor;
@@ -12,19 +12,13 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.stream.Collectors;
-
-/**
- * Exposes a link's count and newest events to its owner. The read transaction
- * keeps the lazy event collection available while building the response.
- */
 @RestController
 @RequestMapping("/api/analytics")
 @RequiredArgsConstructor
 public class AnalyticsController {
 
     private final UrlRepository urlRepository;
+    private final ClickEventRepository events;
 
     @GetMapping("/{shortKey}")
     @Transactional(readOnly = true)
@@ -35,18 +29,12 @@ public class AnalyticsController {
                 .filter(mapping -> viewer != null && viewer.getId() != null && mapping.getUser() != null
                         && viewer.getId().equals(mapping.getUser().getId()))
                 .map(mapping -> {
-                    List<java.time.Instant> recentClicks = mapping.getClickEvents().stream()
-                            .sorted((a, b) -> b.getClickedAt().compareTo(a.getClickedAt())) // Descending
-                            .limit(20) // Last 20 clicks
-                            .map(ClickEvent::getClickedAt)
-                            .collect(Collectors.toList());
-
                     AnalyticsResponse response = AnalyticsResponse.builder()
                             .shortKey(mapping.getShortKey())
                             .destinationUrl(mapping.getDestinationUrl())
                             .createdAt(mapping.getCreatedAt())
                             .clickCount(mapping.getClickCount())
-                            .recentClicks(recentClicks)
+                            .recentClicks(events.latestClicks(mapping.getId()))
                             .build();
 
                     return ResponseEntity.ok(response);
