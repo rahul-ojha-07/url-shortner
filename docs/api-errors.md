@@ -24,9 +24,11 @@ For example, posting an invalid destination to `/api/shorten` returns HTTP 400.
 | 404 | Check the key. Analytics return the same error for missing links, anonymous links and links owned by another account. |
 | 405 | Check the HTTP method for the route. |
 | 409 | Choose a different custom alias. |
+| 410 | The link has expired. Ask its owner for a new one. |
 | 415 | Send JSON with `Content-Type: application/json`. |
 | 429 | Wait the number of seconds in the `Retry-After` response header. |
 | 500 | Try again later. The response omits exception messages and stack traces. |
+| 503 | The link update was rolled back. Retry when the cache is available. |
 
 Public redirects keep their existing behavior. A successful lookup returns HTTP 302 with the destination in `Location`. A missing key returns HTTP 404 with an empty body.
 

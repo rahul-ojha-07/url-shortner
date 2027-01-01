@@ -23,7 +23,7 @@ The browser loads the Angular app from the web server and talks directly to Spri
 2. The service lowercases a supplied alias with `Locale.ROOT` or samples seven Base62 characters. Generated candidates also skip reserved names.
 3. The database unique constraint settles simultaneous claims. Each save runs in its own repository transaction so a duplicate can roll back before retrying. The service checks the database error and confirms the key exists before treating it as a collision.
 4. A custom collision returns 409. Generation gets five attempts in total, including skipped reserved candidates. Exhaustion or an unrelated integrity failure reaches the generic error handler.
-5. Cache publication waits for commit if transaction synchronization is active. A failed cache write leaves the database mapping usable.
+5. Guest links enter the cache after commit. Owner-managed links populate it on the first successful redirect. A failed cache write leaves the database mapping usable.
 
 Keep the retry boundary intact when changing transaction annotations. [AliasRaceTest](../url-shortner-backend/src/test/java/in/rahulojha/urlshortner/service/AliasRaceTest.java) exercises concurrent claims. If adding a new top-level route, review the reserved set and [validation tests](../url-shortner-backend/src/test/java/in/rahulojha/urlshortner/controller/UrlValidationTest.java).
 
@@ -37,14 +37,14 @@ sequenceDiagram
     participant D as MySQL
     participant W as Click worker
     V->>A: GET /guide
-    A->>R: GET guide
+    A->>R: GET redirect:guide
     alt Cache hit
         R-->>A: Destination
     else Miss or Redis read failure
         A->>D: Find mapping by key
         D-->>A: Mapping or empty
-        opt Mapping found
-            A->>R: Cache destination for 24 hours
+        opt Active, unexpired mapping
+            A->>R: Cache up to 24 hours or until expiration
         end
     end
     alt Destination found
@@ -54,12 +54,16 @@ sequenceDiagram
         and Background transaction
             W->>D: Increment count and insert event
         end
-    else Missing key
+    else Expired link
+        A-->>V: 410
+    else Missing, paused or deleted link
         A-->>V: 404 with empty body
     end
 ```
 
-Redis stores the destination under the raw key. A miss that finds a mapping repopulates the cache. There is no negative cache. Redis compares keys exactly, while database comparisons depend on the column collation. Always share the returned spelling.
+Redis stores a destination under `redirect:<stored key>`. An optional UTC deadline precedes the URL, separated by a newline. The service checks that deadline even on a hit. Legacy raw keys are ignored and expire naturally. Always share the returned key spelling.
+
+On a miss, [RedirectCache](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/service/RedirectCache.java) holds a shared database row lock while checking the link and publishing the destination. Owner updates acquire an exclusive lock and evict the stored key before commit. This prevents a concurrent cache fill from restoring the old destination after an edit. A failed eviction rolls back the update. A failed database commit leaves the cache cold so the next lookup reads the unchanged link.
 
 [ClickDispatcher](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/service/ClickDispatcher.java) runs a bounded executor and allows five seconds for orderly shutdown before requesting an immediate stop. A full queue, shutdown or worker failure can drop clicks. The queue has no durable replay. A successful redirect therefore does not guarantee a recorded event.
 

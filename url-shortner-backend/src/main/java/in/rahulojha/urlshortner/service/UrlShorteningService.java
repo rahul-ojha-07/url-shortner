@@ -1,6 +1,7 @@
 package in.rahulojha.urlshortner.service;
 
 import in.rahulojha.urlshortner.dto.ShortenRequest;
+import in.rahulojha.urlshortner.dto.LinkChange;
 import in.rahulojha.urlshortner.entity.UrlMapping;
 import in.rahulojha.urlshortner.entity.User;
 import in.rahulojha.urlshortner.exception.AliasConflictException;
@@ -9,6 +10,9 @@ import in.rahulojha.urlshortner.repository.UrlRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.SQLException;
 import java.time.Clock;
@@ -86,6 +90,22 @@ public class UrlShorteningService {
         Optional<String> destination = cache.read(shortKey).or(() -> cache.load(shortKey));
         destination.ifPresent(url -> clicks.submit(shortKey));
         return destination;
+    }
+
+    @Transactional
+    public void update(String shortKey, User owner, LinkChange change) {
+        UrlMapping link = urlRepository.findByShortKeyAndUserId(shortKey, owner.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (link.isDeleted() && !(change instanceof LinkChange.Deletion)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        switch (change) {
+            case LinkChange.Deletion(boolean deleted) -> link.setDeleted(deleted);
+            case LinkChange.Activity(boolean active) -> link.setActive(active);
+            case LinkChange.Destination(String url) -> link.setDestinationUrl(url);
+        }
+        // Evict under the write lock. A failed eviction aborts the transaction.
+        cache.evict(link.getShortKey());
     }
 
     public java.util.List<UrlMapping> getUserUrls(User user) {
