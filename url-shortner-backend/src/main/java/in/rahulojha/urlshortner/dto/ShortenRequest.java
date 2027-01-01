@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -20,12 +21,18 @@ import java.util.regex.Pattern;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ShortenRequest {
+    public static final String INVALID_URL = "Enter an absolute HTTP or HTTPS URL with a host.";
     private static final Pattern ALIAS = Pattern.compile("[A-Za-z0-9_-]{1,10}");
     private static final Set<String> RESERVED = Set.of("api", "analytics", "dashboard", "login",
             "register", "assets", "error", "actuator", "auth", "shorten", "my-urls", "swagger-ui");
 
     private String url;
     private String customAlias;
+    private Instant expiresAt;
+
+    public ShortenRequest(String url, String customAlias) {
+        this(url, customAlias, null);
+    }
 
     public boolean hasValidAlias() {
         return customAlias == null || customAlias.isEmpty()
@@ -37,6 +44,10 @@ public class ShortenRequest {
     }
 
     public boolean hasValidUrl() {
+        return isValidDestination(url);
+    }
+
+    public static boolean isValidDestination(String url) {
         if (url == null || url.isBlank()) {
             return false;
         }

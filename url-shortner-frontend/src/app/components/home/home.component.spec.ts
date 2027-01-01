@@ -31,16 +31,41 @@ describe('HomeComponent', () => {
         expect(component).toBeTruthy();
     });
 
-    it('should shorten URL successfully', () => {
+    it('shortens a URL when expiration is blank', () => {
         const mockResponse = { shortKey: 'abc1234' };
         mockUrlService.shortenUrl.and.returnValue(of(mockResponse));
 
-        component.originalUrl = 'https://example.com';
-        component.shortenUrl();
+        submitWithExpiration('');
 
         expect(component.loading).toBeFalse();
         expect(component.shortUrl).toBe('http://test-api.com/abc1234');
-        expect(mockUrlService.shortenUrl).toHaveBeenCalledWith('https://example.com', '');
+        expect(mockUrlService.shortenUrl).toHaveBeenCalledWith('https://example.com', '', undefined);
+    });
+
+    function submitWithExpiration(value: string) {
+        component.originalUrl = 'https://example.com';
+        fixture.detectChanges();
+        const input = fixture.nativeElement.querySelector('input[type="datetime-local"]');
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        fixture.nativeElement.querySelector('button').click();
+        fixture.detectChanges();
+    }
+
+    it('converts local expiration to UTC when shortening a link', () => {
+        mockUrlService.shortenUrl.and.returnValue(of({ shortKey: 'custom' }));
+        component.customAlias = 'custom';
+        submitWithExpiration('2099-06-10T13:45');
+        expect(mockUrlService.shortenUrl).toHaveBeenCalledOnceWith(
+            component.originalUrl, 'custom', new Date(2099, 5, 10, 13, 45).toISOString()
+        );
+    });
+
+    it('shows an error without sending a past expiration', () => {
+        submitWithExpiration('2000-01-01T00:00');
+        expect(mockUrlService.shortenUrl).not.toHaveBeenCalled();
+        expect(component.loading).toBeFalse();
+        expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('future');
     });
 
     it('should handle shorten error', () => {
@@ -68,7 +93,7 @@ describe('HomeComponent', () => {
         component.customAlias = 'custom';
         component.originalUrl = 'https://example.com';
         component.shortenUrl();
-        expect(mockUrlService.shortenUrl).toHaveBeenCalledWith(component.originalUrl, 'custom');
+        expect(mockUrlService.shortenUrl).toHaveBeenCalledWith(component.originalUrl, 'custom', undefined);
         expect(component.shortUrl).toBe('http://test-api.com/custom');
     });
 });

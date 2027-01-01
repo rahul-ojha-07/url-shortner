@@ -10,6 +10,8 @@ public record ApiError(int status, String message, Map<String, String> fields) {
             case 403 -> "You do not have permission for this action.";
             case 404 -> "Resource not found.";
             case 405 -> "This HTTP method is not supported.";
+            case 410 -> "This link has expired.";
+            case 503 -> "Link updates are temporarily unavailable. Try again later.";
             case 415 -> "Send the request as JSON.";
             case 429 -> "Too many attempts. Please try again later.";
             default -> status >= 500 ? "Something went wrong. Please try again later." : "Request rejected.";

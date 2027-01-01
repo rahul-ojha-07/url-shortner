@@ -36,7 +36,9 @@ class ClickDispatcherTest {
             ValueOperations<String, String> values = mock(ValueOperations.class);
             when(redis.opsForValue()).thenReturn(values);
             when(values.get(anyString())).thenReturn("https://example.org/path");
-            var controller = new UrlController(new UrlShorteningService(urls, redis, dispatcher));
+            var clock = java.time.Clock.systemUTC();
+            var cache = new RedirectCache(urls, redis, clock);
+            var controller = new UrlController(new UrlShorteningService(urls, cache, clock, dispatcher));
             assertRedirect(controller, "first");
             assertTrue(started.await(2, TimeUnit.SECONDS));
             assertRedirect(controller, "queued");

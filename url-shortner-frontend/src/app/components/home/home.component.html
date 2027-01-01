@@ -60,8 +60,16 @@
                     </div>
                 </div>
 
+                <div class="space-y-2">
+                    <label for="expiresAt" class="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                        Expiration (optional, local time)
+                    </label>
+                    <input #expiration id="expiresAt" type="datetime-local"
+                        class="input-field px-4 py-3 text-sm bg-white/50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/50 dark:[color-scheme:dark]" />
+                </div>
+
                 <!-- Action Button -->
-                <button (click)="shortenUrl()" [disabled]="!originalUrl || loading"
+                <button (click)="shortenUrl(expiration)" [disabled]="!originalUrl || loading"
                     class="w-full btn-primary text-lg font-bold tracking-wide relative overflow-hidden group">
                     <span class="relative z-10 flex items-center justify-center gap-2">
                         <span *ngIf="loading"

@@ -37,6 +37,15 @@ public class UrlMapping implements Serializable {
     @Column(updatable = false)
     private Instant createdAt;
 
+    private Instant expiresAt;
+
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean active = true;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean deleted;
+
     @Column(nullable = false)
     @Builder.Default
     private Long clickCount = 0L;

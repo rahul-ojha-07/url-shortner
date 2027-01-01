@@ -45,6 +45,14 @@ describe('UrlShortenerService', () => {
         req.flush(mockResponse);
     });
 
+    it('includes the optional UTC expiration on creation', () => {
+        const expiresAt = '2030-01-01T00:00:00.000Z';
+        service.shortenUrl('https://example.org', 'event', expiresAt).subscribe();
+        const req = httpMock.expectOne('http://test-api.com/api/shorten');
+        expect(req.request.body).toEqual({ url: 'https://example.org', customAlias: 'event', expiresAt });
+        req.flush({ shortKey: 'event' });
+    });
+
     it('should get analytics', () => {
         const mockAnalytics = {
             shortKey: 'abc1234',

@@ -19,12 +19,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @DataJpaTest(showSql = false)
-@Import(UrlShorteningService.class)
+@Import({UrlShorteningService.class, RedirectCache.class})
 class RedisFallbackTest {
     private static final String URL = "https://example.org";
     @Autowired UrlShorteningService service;
     @Autowired UrlRepository urls;
     @MockitoBean StringRedisTemplate redis;
+    @MockitoBean java.time.Clock clock;
     @MockitoBean ClickDispatcher clicks;
     @MockitoBean ValueOperations<String, String> values;
 
@@ -42,7 +43,7 @@ class RedisFallbackTest {
 
             doReturn(values).when(redis).opsForValue();
             assertEquals(Optional.of(URL), service.getOriginalUrl(key));
-            verify(values).set(eq(key), eq(URL), any(Duration.class));
+            verify(values).set(eq("redirect:" + key), eq(URL), any(Duration.class));
         } finally {
             urls.delete(urls.findByShortKey(key).orElseThrow());
         }

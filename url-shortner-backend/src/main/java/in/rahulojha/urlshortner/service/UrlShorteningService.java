@@ -4,36 +4,30 @@ import in.rahulojha.urlshortner.dto.ShortenRequest;
 import in.rahulojha.urlshortner.entity.UrlMapping;
 import in.rahulojha.urlshortner.entity.User;
 import in.rahulojha.urlshortner.exception.AliasConflictException;
+import in.rahulojha.urlshortner.exception.InvalidFieldsException;
 import in.rahulojha.urlshortner.repository.UrlRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.sql.SQLException;
-import java.time.Duration;
-import java.util.List;
+import java.time.Clock;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class UrlShorteningService {
 
     private final UrlRepository urlRepository;
-    private final StringRedisTemplate redisTemplate;
+    private final RedirectCache cache;
+    private final Clock clock;
     private final ClickDispatcher clicks;
 
     private static final String BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     private static final int SHORT_KEY_LENGTH = 7;
     private static final int MAX_KEY_ATTEMPTS = 5;
-    private static final Duration CACHE_TTL = Duration.ofHours(24);
 
     /**
      * Persists a validated request. The unique index decides concurrent claims.
@@ -45,6 +39,9 @@ public class UrlShorteningService {
      * @throws AliasConflictException if the requested alias is already taken
      */
     public String shortenUrl(ShortenRequest request, User user) {
+        if (request.getExpiresAt() != null && !request.getExpiresAt().isAfter(clock.instant())) {
+            throw InvalidFieldsException.forField("expiresAt", "Choose a future expiration time.");
+        }
         String alias = request.getCustomAlias();
         boolean custom = alias != null && !alias.isEmpty();
         for (int attempt = 0; attempt < MAX_KEY_ATTEMPTS; attempt++) {
@@ -53,7 +50,8 @@ public class UrlShorteningService {
                 continue;
             }
             UrlMapping mapping = UrlMapping.builder()
-                    .shortKey(key).destinationUrl(request.getUrl()).user(user).build();
+                    .shortKey(key).destinationUrl(request.getUrl()).user(user)
+                    .expiresAt(request.getExpiresAt()).build();
             try {
                 // Each repository save owns its transaction so a failed insert can roll back before retry.
                 urlRepository.save(mapping);
@@ -66,7 +64,9 @@ public class UrlShorteningService {
                 }
                 continue;
             }
-            cacheAfterCommit(key, mapping.getDestinationUrl());
+            if (user == null) {
+                cache.cacheGuestAfterCommit(mapping);
+            }
             return key;
         }
         throw new IllegalStateException("Could not allocate a unique short key");
@@ -83,51 +83,13 @@ public class UrlShorteningService {
      * Use a repository lookup for reads that should leave analytics unchanged.
      */
     public Optional<String> getOriginalUrl(String shortKey) {
-        Optional<String> destination = readCache(shortKey);
-        if (destination.isEmpty()) {
-            destination = urlRepository.findByShortKey(shortKey).map(UrlMapping::getDestinationUrl);
-            destination.ifPresent(url -> cacheAfterCommit(shortKey, url));
-        }
+        Optional<String> destination = cache.read(shortKey).or(() -> cache.load(shortKey));
         destination.ifPresent(url -> clicks.submit(shortKey));
         return destination;
     }
 
-    public List<UrlMapping> getUserUrls(User user) {
+    public java.util.List<UrlMapping> getUserUrls(User user) {
         return urlRepository.findByUser(user);
-    }
-
-    private Optional<String> readCache(String key) {
-        try {
-            return Optional.ofNullable(redisTemplate.opsForValue().get(key));
-        } catch (DataAccessException failure) {
-            log.warn("Redis read failed, using database ({})", failure.getClass().getSimpleName());
-            return Optional.empty();
-        }
-    }
-
-    /**
-     * Defers publication when an enclosing transaction could still roll back.
-     * Without transaction synchronization the repository operation has already returned.
-     */
-    private void cacheAfterCommit(String key, String value) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            cacheUrl(key, value);
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                cacheUrl(key, value);
-            }
-        });
-    }
-
-    private void cacheUrl(String key, String value) {
-        try {
-            redisTemplate.opsForValue().set(key, value, CACHE_TTL);
-        } catch (DataAccessException failure) {
-            log.warn("Redis cache population failed ({})", failure.getClass().getSimpleName());
-        }
     }
 
     private String generateShortKey() {

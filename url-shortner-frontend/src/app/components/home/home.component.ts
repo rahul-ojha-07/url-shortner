@@ -30,12 +30,18 @@ export class HomeComponent {
     this.isLoggedIn$ = this.authService.isLoggedIn$;
   }
 
-  shortenUrl() {
-    this.loading = true;
+  shortenUrl(expiration?: HTMLInputElement) {
     this.error = '';
     this.shortUrl = '';
 
-    this.urlService.shortenUrl(this.originalUrl, this.customAlias).subscribe({
+    const expiresAt = expiration?.value ? new Date(expiration.value) : undefined;
+    if (expiration?.validity.badInput || (expiresAt && !(expiresAt.getTime() > Date.now()))) {
+      this.error = 'Choose a valid date and time in the future or clear the expiration.';
+      return;
+    }
+
+    this.loading = true;
+    this.urlService.shortenUrl(this.originalUrl, this.customAlias, expiresAt?.toISOString()).subscribe({
       next: (response) => {
         this.shortUrl = `${this.configService.apiUrl}/${response.shortKey}`;
         this.loading = false;

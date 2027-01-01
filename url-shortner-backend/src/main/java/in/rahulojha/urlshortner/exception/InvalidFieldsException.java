@@ -14,6 +14,10 @@ public final class InvalidFieldsException extends RuntimeException {
         return fields;
     }
 
+    public static InvalidFieldsException forField(String field, String message) {
+        return new InvalidFieldsException(Map.of(field, message));
+    }
+
     public static void throwIfInvalid(Map<String, String> fields) {
         if (!fields.isEmpty()) {
             throw new InvalidFieldsException(fields);
