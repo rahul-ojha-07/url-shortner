@@ -41,7 +41,7 @@ class AliasRaceTest {
             assertEquals(List.of(200, 409), List.of(a, b).stream().sorted().toList());
             String winner = a == 200 ? "https://one.example" : "https://two.example";
             assertEquals(winner, urls.findByShortKey("race").orElseThrow().getDestinationUrl());
-            verify(values).set(eq("redirect:race"), eq(winner), any(Duration.class));
+            verify(values).set(eq("redirect:v2:race"), eq(winner), any(Duration.class));
             verifyNoMoreInteractions(values);
         } finally {
             pool.shutdownNow();

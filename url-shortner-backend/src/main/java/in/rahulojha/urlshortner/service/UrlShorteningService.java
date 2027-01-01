@@ -104,6 +104,7 @@ public class UrlShorteningService {
             case LinkChange.Activity(boolean active) -> link.setActive(active);
             case LinkChange.Destination(String url) -> link.setDestinationUrl(url);
         }
+        link.setRedirectRevision(link.getRedirectRevision() + 1);
         // Evict under the write lock. A failed eviction aborts the transaction.
         cache.evict(link.getShortKey());
     }

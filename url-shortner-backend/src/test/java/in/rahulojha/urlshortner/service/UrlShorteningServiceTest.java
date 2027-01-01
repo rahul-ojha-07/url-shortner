@@ -52,7 +52,7 @@ class UrlShorteningServiceTest {
         var request = new ShortenRequest("https://example.org", "My-Link");
         assertEquals("my-link", urlShorteningService.shortenUrl(request, null));
         verify(urlRepository).save(argThat(mapping -> mapping.getShortKey().equals("my-link")));
-        verify(valueOperations).set(eq("redirect:my-link"), eq(request.getUrl()), any(Duration.class));
+        verify(valueOperations).set(eq("redirect:v2:my-link"), eq(request.getUrl()), any(Duration.class));
     }
 
     @Test
@@ -62,7 +62,7 @@ class UrlShorteningServiceTest {
         var request = new ShortenRequest("https://example.org", null);
         String key = urlShorteningService.shortenUrl(request, null);
         verify(urlRepository, times(2)).save(any());
-        verify(valueOperations).set(eq("redirect:" + key), eq(request.getUrl()), any(Duration.class));
+        verify(valueOperations).set(eq("redirect:v2:" + key), eq(request.getUrl()), any(Duration.class));
         verifyNoMoreInteractions(valueOperations);
     }
 
@@ -105,7 +105,7 @@ class UrlShorteningServiceTest {
         assertEquals(7, shortKey.length());
 
         verify(urlRepository).save(any(UrlMapping.class));
-        verify(valueOperations).set(eq("redirect:" + shortKey), eq(originalUrl), any(Duration.class));
+        verify(valueOperations).set(eq("redirect:v2:" + shortKey), eq(originalUrl), any(Duration.class));
     }
 
     @Test
@@ -113,7 +113,7 @@ class UrlShorteningServiceTest {
         // Arrange
         String shortKey = "abcdefg";
         String originalUrl = "https://www.google.com";
-        when(valueOperations.get("redirect:" + shortKey)).thenReturn(originalUrl);
+        when(valueOperations.get("redirect:v2:" + shortKey)).thenReturn(originalUrl);
 
         // Act
         Optional<String> result = urlShorteningService.getOriginalUrl(shortKey);
@@ -136,7 +136,7 @@ class UrlShorteningServiceTest {
                 .destinationUrl(originalUrl)
                 .build();
 
-        when(valueOperations.get("redirect:" + shortKey)).thenReturn(null);
+        when(valueOperations.get("redirect:v2:" + shortKey)).thenReturn(null);
         when(urlRepository.findForRedirectByShortKey(shortKey)).thenReturn(Optional.of(mapping));
 
         // Act
@@ -146,7 +146,7 @@ class UrlShorteningServiceTest {
         assertTrue(result.isPresent());
         assertEquals(originalUrl, result.get());
 
-        verify(valueOperations).set(eq("redirect:" + shortKey), eq(originalUrl), any(Duration.class));
+        verify(valueOperations).set(eq("redirect:v2:" + shortKey), eq(originalUrl), any(Duration.class));
         verify(urlRepository).findForRedirectByShortKey(shortKey);
         verify(clicks).submit(shortKey);
     }
@@ -155,7 +155,7 @@ class UrlShorteningServiceTest {
     void getOriginalUrl_shouldReturnEmpty_whenNotFound() {
         // Arrange
         String shortKey = "unknown";
-        when(valueOperations.get("redirect:" + shortKey)).thenReturn(null);
+        when(valueOperations.get("redirect:v2:" + shortKey)).thenReturn(null);
         when(urlRepository.findForRedirectByShortKey(shortKey)).thenReturn(Optional.empty());
 
         // Act

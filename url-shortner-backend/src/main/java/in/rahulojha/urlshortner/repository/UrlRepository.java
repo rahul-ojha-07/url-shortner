@@ -15,6 +15,12 @@ import java.util.Optional;
 public interface UrlRepository extends JpaRepository<UrlMapping, Long> {
     Optional<UrlMapping> findByShortKey(String shortKey);
 
+    @Query("""
+            select m.redirectRevision from UrlMapping m
+            where m.shortKey = ?1 and m.active = true and m.deleted = false
+            """)
+    Optional<Long> activeRedirectRevision(String shortKey);
+
     @Lock(LockModeType.PESSIMISTIC_READ)
     Optional<UrlMapping> findForRedirectByShortKey(String shortKey);
 

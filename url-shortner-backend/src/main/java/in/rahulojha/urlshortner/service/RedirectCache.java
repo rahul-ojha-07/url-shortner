@@ -27,26 +27,39 @@ public class RedirectCache {
     private final StringRedisTemplate redis;
     private final Clock clock;
 
-    // Ignore legacy entries, which could include differently cased aliases of the same MySQL row.
+    // Legacy entries do not distinguish immutable guest links from editable links.
     private static String key(String shortKey) {
-        return "redirect:" + shortKey;
+        return "redirect:v2:" + shortKey;
     }
 
     Optional<String> read(String shortKey) {
+        String value;
         try {
-            String value = redis.opsForValue().get(key(shortKey));
-            if (value == null) {
-                return Optional.empty();
-            }
-            int separator = value.indexOf('\n');
-            if (separator >= 0) {
-                checkExpiration(Instant.parse(value.substring(0, separator)));
-            }
-            return Optional.of(value.substring(separator + 1));
+            value = redis.opsForValue().get(key(shortKey));
         } catch (DataAccessException failure) {
             log.warn("Redis read failed, using database ({})", failure.getClass().getSimpleName());
             return Optional.empty();
         }
+        if (value == null) {
+            return Optional.empty();
+        }
+        // Redis can recover an older snapshot even after a successful DEL.
+        if (value.startsWith("owner:")) {
+            int end = value.indexOf('\n');
+            if (end < 0) {
+                return Optional.empty();
+            }
+            String revision = value.substring("owner:".length(), end);
+            if (urls.activeRedirectRevision(shortKey).map(Object::toString).filter(revision::equals).isEmpty()) {
+                return Optional.empty();
+            }
+            value = value.substring(end + 1);
+        }
+        int separator = value.indexOf('\n');
+        if (separator >= 0) {
+            checkExpiration(Instant.parse(value.substring(0, separator)));
+        }
+        return Optional.of(value.substring(separator + 1));
     }
 
     // Hold the shared row lock through publication. A writer must acquire the exclusive
@@ -95,6 +108,9 @@ public class RedirectCache {
             }
             // Check the absolute deadline on hits too, independent of Redis clock drift.
             value = link.getExpiresAt() + "\n" + value;
+        }
+        if (link.getUser() != null) {
+            value = "owner:" + link.getRedirectRevision() + "\n" + value;
         }
         try {
             redis.opsForValue().set(key(link.getShortKey()), value, ttl);

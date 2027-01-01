@@ -224,6 +224,25 @@ class LinkLifecycleTest {
     }
 
     @Test
+    void restoredCacheSnapshotCannotResurrectChangedLinks() throws Exception {
+        createLink("");
+        redirect("https://old.test");
+        var snapshot = Map.copyOf(cache);
+        assertFalse(snapshot.isEmpty());
+        change("{\"url\":\"https://new.test\"}", 204);
+        cache.putAll(snapshot);
+        redirect("https://new.test");
+        change("{\"active\":false}", 204);
+        cache.putAll(snapshot);
+        mvc.perform(get("/life")).andExpect(status().isNotFound());
+        change("{\"active\":true}", 204);
+        change("{\"deleted\":true}", 204);
+        cache.putAll(snapshot);
+        mvc.perform(get("/life")).andExpect(status().isNotFound());
+        verify(clicks, times(2)).submit("life");
+    }
+
+    @Test
     void failedEvictionRollsBackMutation() throws Exception {
         createLink("");
         redirect("https://old.test");

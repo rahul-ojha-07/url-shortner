@@ -69,6 +69,7 @@ class DashboardControllerTest {
                 .andExpect(jsonPath("$.content[*].shortKey", contains("one", "two")))
                 .andExpect(jsonPath("$.content[0].active").value(true))
                 .andExpect(jsonPath("$.content[0].user").doesNotExist())
+                .andExpect(jsonPath("$.content[0].redirectRevision").doesNotExist())
                 .andExpect(jsonPath("$.content[0].clickEvents").doesNotExist());
         mvc.perform(page(1)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[*].shortKey", contains("a_b")));

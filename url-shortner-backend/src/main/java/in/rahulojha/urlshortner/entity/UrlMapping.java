@@ -46,6 +46,11 @@ public class UrlMapping implements Serializable {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean deleted;
 
+    // Only link mutations advance this value. Recording clicks must not invalidate redirects.
+    @JsonIgnore
+    @Column(nullable = false)
+    private long redirectRevision;
+
     @Column(nullable = false)
     @Builder.Default
     private Long clickCount = 0L;
