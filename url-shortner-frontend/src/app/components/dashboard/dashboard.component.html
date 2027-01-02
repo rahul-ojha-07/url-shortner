@@ -30,7 +30,6 @@
   </form>
 
   <p *ngIf="loading" role="status">Loading links…</p>
-  <p *ngIf="notice" role="status">{{ notice }}</p>
   <div *ngIf="error" role="alert" class="flex flex-wrap items-center gap-3 text-red-700 dark:text-red-300">
     {{ error }}
     <button *ngIf="!result" class="btn-secondary" (click)="load(query.page)">Retry</button>
@@ -72,7 +71,7 @@
           <fieldset [disabled]="saving" class="flex flex-wrap items-center gap-2 text-sm">
             <button *ngIf="link.deleted" class="btn-secondary" (click)="update(link, { deleted: false })">Restore</button>
             <ng-container *ngIf="!link.deleted">
-              <button class="btn-secondary" (click)="copyToClipboard(link.shortKey)">Copy</button>
+              <app-share-link class="min-w-0 break-all" [url]="apiUrl + '/' + link.shortKey" />
               <button class="btn-secondary" (click)="select(link, 'edit')">Edit</button>
               <button *ngIf="!expired(link)" class="btn-secondary" (click)="link.active ? select(link, 'pause', $event) : update(link, { active: true })">
                 {{ link.active ? 'Pause' : 'Resume' }}

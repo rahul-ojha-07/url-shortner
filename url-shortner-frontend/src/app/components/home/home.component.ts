@@ -1,3 +1,4 @@
+import { ShareLinkComponent } from '../share-link.component';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { apiErrorMessage } from '../../services/api-error';
@@ -10,7 +11,7 @@ import { Observable } from 'rxjs';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ShareLinkComponent, CommonModule, FormsModule],
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css']
 })
@@ -50,12 +51,6 @@ export class HomeComponent {
         this.error = apiErrorMessage(err, 'Failed to shorten URL. Please try again.');
         this.loading = false;
       }
-    });
-  }
-
-  copyToClipboard() {
-    navigator.clipboard.writeText(this.shortUrl).then(() => {
-      alert('Copied to clipboard!');
     });
   }
 }

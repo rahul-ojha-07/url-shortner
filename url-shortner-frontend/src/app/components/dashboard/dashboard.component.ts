@@ -1,3 +1,4 @@
+import { ShareLinkComponent } from '../share-link.component';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,7 +11,7 @@ import { AppConfigService } from '../../services/app-config.service';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [ShareLinkComponent, CommonModule, FormsModule, RouterLink],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
@@ -24,7 +25,6 @@ export class DashboardComponent implements OnInit {
   loading = false;
   saving = false;
   error = '';
-  notice = '';
   selectedKey = '';
   action?: 'edit' | 'delete' | 'pause';
   destination = '';
@@ -82,7 +82,6 @@ export class DashboardComponent implements OnInit {
     this.action = undefined;
     this.selectedKey = '';
     this.error = '';
-    this.notice = '';
   }
 
   update(link: UrlMapping, change: LinkChange) {
@@ -99,14 +98,5 @@ export class DashboardComponent implements OnInit {
         this.error = apiErrorMessage(err, 'Could not update the link. Please try again.');
       }
     });
-  }
-
-  async copyToClipboard(key: string) {
-    try {
-      await navigator.clipboard.writeText(`${this.apiUrl}/${key}`);
-      this.notice = 'Copied /' + key;
-    } catch {
-      this.notice = 'Copy failed. Select the short URL and copy it manually.';
-    }
   }
 }
