@@ -26,8 +26,9 @@ export class DashboardComponent implements OnInit {
   error = '';
   notice = '';
   selectedKey = '';
-  action?: 'edit' | 'delete';
+  action?: 'edit' | 'delete' | 'pause';
   destination = '';
+  trigger?: HTMLElement;
 
   ngOnInit() {
     this.load(0);
@@ -69,8 +70,9 @@ export class DashboardComponent implements OnInit {
     return !!link.expiresAt && Date.parse(link.expiresAt) <= Date.now();
   }
 
-  select(link: UrlMapping, action: 'edit' | 'delete') {
+  select(link: UrlMapping, action: 'edit' | 'delete' | 'pause', event?: Event) {
     this.cancel();
+    this.trigger = event?.currentTarget as HTMLElement | undefined;
     this.selectedKey = link.shortKey;
     this.destination = link.destinationUrl;
     this.action = action;

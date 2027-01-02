@@ -74,12 +74,12 @@
             <ng-container *ngIf="!link.deleted">
               <button class="btn-secondary" (click)="copyToClipboard(link.shortKey)">Copy</button>
               <button class="btn-secondary" (click)="select(link, 'edit')">Edit</button>
-              <button *ngIf="!expired(link)" class="btn-secondary" (click)="update(link, { active: !link.active })">
+              <button *ngIf="!expired(link)" class="btn-secondary" (click)="link.active ? select(link, 'pause', $event) : update(link, { active: true })">
                 {{ link.active ? 'Pause' : 'Resume' }}
               </button>
               <a routerLink="/analytics" [queryParams]="{ shortKey: link.shortKey }"
                  class="px-2 py-2 font-semibold text-brand-700 dark:text-brand-300">Analyze</a>
-              <button class="px-2 py-2 font-semibold text-red-700 dark:text-red-300" (click)="select(link, 'delete')">Delete</button>
+              <button class="px-2 py-2 font-semibold text-red-700 dark:text-red-300" (click)="select(link, 'delete', $event)">Delete</button>
             </ng-container>
           </fieldset>
         </div>
@@ -94,11 +94,13 @@
               <button type="button" class="btn-secondary" (click)="cancel()">Cancel</button>
             </fieldset>
           </form>
-          <fieldset *ngIf="action === 'delete'" [disabled]="saving" class="flex flex-wrap items-center gap-3">
-            <p class="flex-1 basis-64">Delete /{{ link.shortKey }}? Redirects will stop. You can restore it with its click history.</p>
+          <fieldset *ngIf="action === 'delete' || action === 'pause'" [disabled]="saving"
+            aria-describedby="confirmation" (keydown.escape)="cancel(); trigger?.focus()" class="flex flex-wrap items-center gap-3">
+            <p *ngIf="action === 'pause'" id="confirmation" class="flex-1 basis-64">Pause /{{ link.shortKey }}? Redirects will stop until you resume it.</p>
+            <p *ngIf="action === 'delete'" id="confirmation" class="flex-1 basis-64">Delete /{{ link.shortKey }}? Redirects will stop. You can restore it with its click history.</p>
             <button class="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white"
-              (click)="update(link, { deleted: true })">Confirm delete</button>
-            <button class="btn-secondary" (click)="cancel()">Cancel</button>
+              (click)="update(link, action === 'delete' ? { deleted: true } : { active: false })">Confirm {{ action }}</button>
+            <button class="btn-secondary" (click)="cancel(); trigger?.focus()">Cancel</button>
           </fieldset>
         </ng-container>
       </article>

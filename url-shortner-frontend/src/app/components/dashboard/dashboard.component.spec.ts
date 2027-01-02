@@ -122,6 +122,8 @@ describe('DashboardComponent', () => {
   it('pauses, resumes and restores a deleted link after confirmation', () => {
     page([link]);
     click('Pause');
+    http.expectNone(list + '/AbC');
+    click('Confirm pause');
     patch({ active: false });
     page([{ ...link, active: false }]);
     click('Resume');
@@ -129,9 +131,17 @@ describe('DashboardComponent', () => {
     page([link]);
     click('Delete');
     http.expectNone(list + '/AbC');
-    click('Cancel');
+    expect(view.querySelector('#confirmation')?.textContent).toContain('/AbC');
+    button('Cancel').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(button('Delete'));
     click('Delete');
-    click('Confirm delete');
+    click('Cancel');
+    http.expectNone(list + '/AbC');
+    click('Delete');
+    button('Confirm delete').click();
+    button('Confirm delete').click();
+    fixture.detectChanges();
     patch({ deleted: true });
     page([{ ...link, deleted: true }]);
     expect(button('Edit')).toBeUndefined();
