@@ -100,11 +100,13 @@
 }
 html.dark { color-scheme: dark; }
 
+html input[type=datetime-local]:focus-within,
 html :is(a, button, input, select, textarea):focus-visible {
     outline: 3px solid rgb(var(--color-brand-700));
     outline-offset: 3px;
 }
 
+html.dark input[type=datetime-local]:focus-within,
 html.dark :is(a, button, input, select, textarea):focus-visible {
     outline-color: rgb(var(--color-brand-300));
 }
