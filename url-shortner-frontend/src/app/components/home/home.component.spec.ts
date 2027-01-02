@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HomeComponent } from './home.component';
 import { UrlShortenerService } from '../../services/url-shortener.service';
@@ -16,6 +17,7 @@ describe('HomeComponent', () => {
         await TestBed.configureTestingModule({
             imports: [HomeComponent],
             providers: [
+                provideRouter([]),
                 { provide: UrlShortenerService, useValue: mockUrlService },
                 { provide: AppConfigService, useValue: { apiUrl: 'http://test-api.com' } },
                 { provide: AuthService, useValue: { isLoggedIn$: of(true) } }
@@ -25,6 +27,15 @@ describe('HomeComponent', () => {
         fixture = TestBed.createComponent(HomeComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
+    });
+
+    it('focuses the URL field for manual paste after clipboard denial', async () => {
+        spyOn(navigator.clipboard, 'readText').and.rejectWith(new Error('Denied'));
+        fixture.nativeElement.querySelector('.paste').click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(document.activeElement).toBe(fixture.nativeElement.querySelector('input[type=url]'));
+        expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('Ctrl+V');
     });
 
     it('should create', () => {
@@ -43,12 +54,15 @@ describe('HomeComponent', () => {
     });
 
     function submitWithExpiration(value: string) {
-        component.originalUrl = 'https://example.com';
+        const url = fixture.nativeElement.querySelector('input[type=url]');
+        url.value = 'https://example.com';
+        url.dispatchEvent(new Event('input'));
+        if (value) fixture.nativeElement.querySelector('.expiry').click();
         fixture.detectChanges();
         const input = fixture.nativeElement.querySelector('input[type="datetime-local"]');
         input.value = value;
         input.dispatchEvent(new Event('input'));
-        fixture.nativeElement.querySelector('button').click();
+        fixture.nativeElement.querySelector('button[type=submit]').click();
         fixture.detectChanges();
     }
 

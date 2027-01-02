@@ -43,7 +43,7 @@ The [entrypoint](entrypoint.sh) writes the public origin to the served JSON at c
 | `/dashboard` | [Dashboard](src/app/components/dashboard/dashboard.component.ts) | Manage links, copy URLs and download QR codes. [authGuard](src/app/auth.guard.ts) sends guests to login. |
 | `/analytics` | [Analytics](src/app/components/analytics/analytics.component.ts) | Load the selected key or enter one to see recent visits and device shares. Anyone can open the form. The API enforces ownership and the UI prompts guests to sign in. |
 
-[AppComponent](src/app/app.component.ts) contains the live navigation, footer and theme toggle in its inline template. It reads `theme` from local storage, falling back to the system preference. Each feature component has its own HTML and CSS alongside its TypeScript.
+[AppComponent](src/app/app.component.ts) contains the live navigation, footer and theme toggle in its [template](src/app/app.component.html). It reads `theme` from local storage, falling back to the system preference. Each feature component has its own HTML and CSS alongside its TypeScript.
 
 ## State and HTTP requests
 

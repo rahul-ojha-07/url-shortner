@@ -6,6 +6,10 @@ The [project MIT license](../LICENSE) covers original contributions. The followi
 
 The [Unix script](../url-shortner-backend/gradlew) and [Windows script](../url-shortner-backend/gradlew.bat) retain their 2015 copyright notices. The [wrapper JAR](../url-shortner-backend/gradle/wrapper/gradle-wrapper.jar) includes the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) in its META-INF/LICENSE entry.
 
+## Plus Jakarta Sans
+
+The frontend serves Plus Jakarta Sans locally. See the [SIL Open Font License](../url-shortner-frontend/src/assets/plus-jakarta-sans-license.txt) for the font copyright and terms.
+
 ## Angular CLI
 
 The [favicon](../url-shortner-frontend/src/favicon.ico) comes from the [Angular application template](https://github.com/angular/angular-cli/tree/17.3.17/packages/schematics/angular/application).

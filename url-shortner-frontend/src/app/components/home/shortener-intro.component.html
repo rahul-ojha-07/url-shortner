@@ -1,0 +1,21 @@
+<section class="hero">
+  <img class="plane" src="assets/plane.svg" alt="">
+  <img class="chain" src="assets/chain.svg" alt="">
+  <h1>Long links, <span>made short.<svg aria-hidden="true" viewBox="0 0 275 19" preserveAspectRatio="none">
+    <path d="M3 14Q116 -5 271 10Q144 3 40 17" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+  </svg></span></h1>
+  <p>Turn long URLs into short, shareable links in seconds.</p>
+</section>
+
+<div class="studio">
+  <ng-content/>
+
+  <div class="benefits">
+    <div><span><app-icon name="tag"/></span><h2>Custom aliases</h2><p>Choose your own link name.</p></div>
+    <div><span><app-icon name="qr"/></span><h2>QR codes</h2><p>Download a PNG to share.</p></div>
+    <div><span><app-icon name="chart"/></span><h2>Click analytics</h2><p>See clicks and device types.</p></div>
+  </div>
+  <p class="guest-note" *ngIf="guest">
+    <a routerLink="/login">Log in</a> before shortening for custom aliases and analytics.
+  </p>
+</div>

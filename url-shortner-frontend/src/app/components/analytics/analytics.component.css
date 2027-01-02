@@ -1,0 +1,3 @@
+.total-card { background: var(--soft); }
+.total-card svg { color: var(--accent); }
+[aria-label="Analytics results"] .panel { min-width: 0; }

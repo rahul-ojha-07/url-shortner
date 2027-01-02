@@ -1,0 +1,40 @@
+.composer { padding: 30px 34px; }
+.composer > label { font-size: 16px; font-weight: 750; }
+.url-field, .composer-actions, .result {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.url-field {
+  margin-top: 13px;
+  padding: 11px 13px 11px 19px;
+  color: var(--muted);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+}
+.url-field > app-icon { width: 23px; }
+.url-field input { flex: 1; min-width: 0; background: transparent; color: var(--ink); font-size: 16px; }
+.url-field:has(input:focus) { outline: 2px solid var(--accent); }
+.url-field input:focus-visible { outline: none; }
+.paste { background: var(--surface); padding: 8px 14px; border: 1px solid var(--line); color: var(--ink); border-radius: 9px; }
+.paste:hover { border-color: var(--accent); }
+.options { display: flex; gap: 16px; flex-wrap: wrap; }
+.options label { flex: 1 1 230px; min-width: 0; margin-top: 18px; }
+.options small { font-weight: 500; color: var(--muted); }
+.composer-actions { justify-content: space-between; margin-top: 24px; }
+.expiry { font-weight: 600; color: var(--muted); padding-block: 10px; }
+.expiry:hover { color: var(--accent); }
+.expiry[aria-expanded=true] app-icon:last-child { transform: rotate(180deg); }
+.composer-actions .btn-primary { font-size: 16px; min-width: 194px; gap: 18px; }
+.result { justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 24px; padding-top: 24px; overflow-wrap: anywhere; }
+.result p { color: var(--accent); margin-top: 4px; }
+@media (max-width: 700px) {
+  .composer { padding: 22px 18px; }
+  .url-field { padding: 8px; gap: 7px; }
+  .url-field > app-icon { width: 18px; }
+  .paste { padding: 8px; }
+  .paste app-icon { display: none; }
+  .composer-actions { margin-top: 12px; flex-direction: column; align-items: start; gap: 8px; }
+  .composer-actions .btn-primary { width: 100%; }
+}

@@ -1,10 +1,10 @@
-<div class="max-w-4xl mx-auto space-y-8 animate-fade-in">
+<div class="max-w-4xl mx-auto space-y-8">
 
     <!-- Lookup Section -->
-    <div class="glass-card p-8">
-        <h1 class="text-3xl font-bold text-slate-900 dark:text-white mb-2">Analytics Lookup</h1>
+    <div class="panel p-5 sm:p-8">
+        <h1 class="text-4xl font-extrabold text-slate-900 dark:text-white mb-2">Link analytics</h1>
         <p class="text-slate-600 dark:text-slate-400 mb-6">
-            Enter the code of a link you created while signed in. Links created anonymously have no analytics access.
+            Enter a link code from your dashboard to see clicks and device types.
         </p>
 
         <div class="flex flex-col sm:flex-row gap-4">
@@ -23,12 +23,12 @@
                 class="btn-primary flex items-center justify-center gap-2 whitespace-nowrap min-w-[120px]">
                 <span *ngIf="loading"
                     class="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span>
-                <span>{{ loading ? 'Searching...' : 'Check Stats' }}</span>
+                <span>{{ loading ? 'Searching...' : 'View stats' }}</span>
             </button>
         </div>
 
         <div *ngIf="error" role="alert"
-            class="mt-6 bg-red-500/10 border border-red-500/20 text-red-800 dark:text-red-200 p-4 rounded-xl flex items-center gap-3 animate-shake">
+            class="mt-6 bg-red-500/10 border border-red-500/20 text-red-800 dark:text-red-200 p-4 rounded-xl flex items-center gap-3">
             <svg class="h-5 w-5 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -40,22 +40,22 @@
     <span class="sr-only" role="status">{{ loading ? 'Loading analytics' : '' }}</span>
     <section aria-label="Analytics results" [attr.aria-busy]="loading">
     <div *ngIf="loading" aria-hidden="true" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="glass-card p-6 grid place-items-center"><div class="skeleton h-32 w-2/3"></div></div>
-        <div class="glass-card md:col-span-2 p-6 space-y-6">
+        <div class="panel p-6 grid place-items-center"><div class="skeleton h-32 w-2/3"></div></div>
+        <div class="panel md:col-span-2 p-6 space-y-6">
             <div class="skeleton h-6 w-1/3"></div>
             <div class="skeleton h-5 w-full"></div>
             <div class="skeleton h-24 w-1/2"></div>
         </div>
-        <div class="glass-card md:col-span-3 p-6 space-y-6">
+        <div class="panel md:col-span-3 p-6 space-y-6">
             <div class="skeleton h-6 w-1/3"></div>
             <div *ngFor="let row of [1,2,3]" class="skeleton h-5"></div>
         </div>
     </div>
-    <div *ngIf="analytics" class="grid grid-cols-1 md:grid-cols-3 gap-6 animate-slide-up">
+    <div *ngIf="analytics" class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
         <!-- Stats Card -->
         <div
-            class="glass-card p-6 flex flex-col justify-center items-center text-center bg-gradient-to-br from-brand-50 to-white dark:from-brand-900/40 dark:to-slate-900/40 border-brand-500/20">
+            class="panel p-6 flex flex-col justify-center items-center text-center total-card">
             <div class="p-3 bg-brand-500/10 rounded-full mb-4">
                 <svg class="h-8 w-8 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -66,11 +66,11 @@
             </div>
             <span class="text-xs font-bold text-brand-800 dark:text-brand-300 uppercase tracking-wider mb-1">Total Clicks</span>
             <span class="text-5xl font-extrabold text-slate-900 dark:text-white mb-2">{{ analytics.clickCount }}</span>
-            <span class="text-slate-600 dark:text-slate-400 text-sm">All time interactions</span>
+            <span class="text-slate-600 dark:text-slate-400 text-sm">All time</span>
         </div>
 
         <!-- Details Card -->
-        <div class="md:col-span-2 glass-card p-6 space-y-6">
+        <div class="md:col-span-2 panel p-6 space-y-6">
             <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/5 pb-4">
                 <h2 class="text-xl font-bold text-slate-900 dark:text-white">Overview</h2>
                 <div
@@ -103,7 +103,7 @@
             </div>
         </div>
 
-        <section class="md:col-span-3 glass-card p-6">
+        <section class="md:col-span-3 panel p-6">
             <h3 class="text-lg font-bold">Traffic by device</h3>
             <p class="text-sm text-slate-600 dark:text-slate-400">Estimated from browser information. Older visits are unknown.</p>
             <div class="mt-5 grid gap-5 sm:grid-cols-2">
@@ -119,18 +119,18 @@
             </div>
         </section>
 
-        <!-- Recent Activity -->
-        <div class="md:col-span-3 glass-card overflow-hidden">
+        <!-- Recent activity -->
+        <div class="md:col-span-3 panel overflow-hidden">
             <div class="p-6 border-b border-slate-200 dark:border-white/5">
                 <h3 class="text-lg font-bold text-slate-900 dark:text-white">Recent Activity</h3>
             </div>
             <div class="bg-slate-50 dark:bg-black/20 max-h-64 overflow-y-auto">
                 <ul class="divide-y divide-slate-200 dark:divide-white/5">
                     <li *ngFor="let click of analytics.recentClicks"
-                        class="px-6 py-4 flex justify-between items-center hover:bg-slate-100 dark:hover:bg-white/5 transition-colors">
+                        class="px-6 py-4 flex flex-wrap gap-2 justify-between items-center hover:bg-slate-100 dark:hover:bg-white/5 transition-colors">
                         <div class="flex items-center gap-3">
-                            <div class="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]"></div>
-                            <span class="text-sm text-slate-700 dark:text-slate-300">Click Recorded</span>
+                            <div class="w-2 h-2 rounded-full bg-brand-500"></div>
+                            <span class="text-sm text-slate-700 dark:text-slate-300">Click recorded</span>
                         </div>
                         <span class="text-sm font-mono text-slate-600 dark:text-slate-400">{{ click | date:'medium' }}</span>
                     </li>

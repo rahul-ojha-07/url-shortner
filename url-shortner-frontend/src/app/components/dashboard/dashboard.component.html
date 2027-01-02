@@ -1,7 +1,7 @@
-<main class="mx-auto max-w-6xl space-y-6 px-4 pb-12 sm:px-6">
+<section class="space-y-6">
   <header class="flex flex-wrap items-center justify-between gap-4">
     <div>
-      <h1 class="text-3xl font-bold">Dashboard</h1>
+      <h1 class="text-4xl font-extrabold">Dashboard</h1>
       <p class="mt-1 text-slate-600 dark:text-slate-400">Manage your short links</p>
     </div>
     <a routerLink="/" class="btn-primary">+ Create link</a>
@@ -11,10 +11,10 @@
     <fieldset [disabled]="loading || saving" class="flex flex-wrap gap-3">
       <div class="flex w-full flex-1 gap-2 basis-72">
         <input type="search" name="search" [(ngModel)]="search" class="input-field min-w-0 px-3"
-          aria-label="Search by destination or key" placeholder="Search by destination or key">
+          aria-label="Search by destination or key" placeholder="Search links">
         <button type="submit" class="btn-secondary">Search</button>
       </div>
-      <div class="flex gap-2">
+      <div class="flex gap-2 max-w-full">
         <select name="sort" aria-label="Sort links by" class="input-field px-3"
           [(ngModel)]="query.sort" (ngModelChange)="load(0)">
           <option value="createdAt">Created</option>
@@ -22,7 +22,7 @@
           <option value="shortKey">Short key</option>
           <option value="destinationUrl">Destination</option>
         </select>
-        <button type="button" class="btn-secondary" (click)="toggleDirection()">
+        <button type="button" class="btn-secondary whitespace-nowrap" (click)="toggleDirection()">
           {{ query.direction === 'desc' ? '↓ Descending' : '↑ Ascending' }}
         </button>
       </div>
@@ -31,7 +31,7 @@
 
   <span class="sr-only" role="status">{{ loading ? 'Loading links' : '' }}</span>
   <div [attr.aria-busy]="loading || saving" class="space-y-6">
-    <div *ngIf="loading" aria-hidden="true" class="glass-card divide-y dark:divide-white/10">
+    <div *ngIf="loading" aria-hidden="true" class="panel divide-y dark:divide-white/10">
       <div *ngFor="let row of [1,2,3]" class="flex flex-wrap items-center gap-5 p-6">
         <div class="flex-1 basis-48 space-y-3">
           <div class="skeleton h-6 w-2/3"></div>
@@ -47,13 +47,13 @@
   </div>
 
   <ng-container *ngIf="result && !loading">
-    <div *ngIf="!result.content.length" class="glass-card space-y-4 px-6 py-12 text-center">
+    <div *ngIf="!result.content.length" class="panel space-y-4 px-6 py-12 text-center">
       <h2 class="text-xl font-semibold">{{ query.search ? 'No matching links' : 'No links yet' }}</h2>
       <button *ngIf="query.search" class="btn-secondary" (click)="search = ''; applySearch()">Clear search</button>
       <a *ngIf="!query.search" routerLink="/" class="btn-primary inline-block">Create your first link</a>
     </div>
 
-    <section *ngIf="result.content.length" class="glass-card divide-y divide-slate-200 dark:divide-white/10"
+    <section *ngIf="result.content.length" class="panel divide-y divide-slate-200 dark:divide-white/10"
       aria-label="Your links" [attr.aria-busy]="saving">
       <article *ngFor="let link of result.content" class="space-y-4 p-4 sm:p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center">
@@ -62,7 +62,7 @@
               <h2 class="break-all font-mono font-semibold text-brand-700 dark:text-brand-300">
                 {{ apiUrl }}/{{ link.shortKey }}
               </h2>
-              <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold dark:bg-slate-800">
+              <span [class.live]="link.active && !link.deleted && !expired(link)" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold dark:bg-slate-800">
                 {{ link.deleted ? 'Deleted' : expired(link) ? 'Expired' : link.active ? 'Active' : 'Paused' }}
               </span>
             </div>
@@ -79,7 +79,7 @@
             </div>
           </div>
 
-          <fieldset [disabled]="saving" class="flex flex-wrap items-center gap-2 text-sm">
+          <fieldset [disabled]="saving" class="min-w-0 max-w-full flex flex-wrap items-center gap-2 text-sm">
             <button *ngIf="link.deleted" class="btn-secondary" (click)="update(link, { deleted: false })">Restore</button>
             <ng-container *ngIf="!link.deleted">
               <app-share-link class="min-w-0 break-all" [url]="apiUrl + '/' + link.shortKey" />
@@ -126,4 +126,4 @@
     </nav>
   </ng-container>
   </div>
-</main>
+</section>

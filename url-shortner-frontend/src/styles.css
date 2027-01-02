@@ -1,112 +1,135 @@
+@import '@fontsource-variable/plus-jakarta-sans/index.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-    :root {
-        /* Light Theme - Red Brand */
-        --color-brand-50: 254 242 242;
-        --color-brand-100: 254 226 226;
-        --color-brand-200: 254 202 202;
-        --color-brand-300: 252 165 165;
-        --color-brand-400: 248 113 113;
-        --color-brand-500: 239 68 68;
-        --color-brand-600: 220 38 38;
-        --color-brand-700: 185 28 28;
-        --color-brand-800: 153 27 27;
-        --color-brand-900: 127 29 29;
-        --color-brand-950: 69 10 10;
-
-        /* Light Theme - Red Accent */
-        --color-accent-50: 255 241 242;
-        --color-accent-100: 255 228 230;
-        --color-accent-200: 254 205 211;
-        --color-accent-300: 253 164 175;
-        --color-accent-400: 251 113 133;
-        --color-accent-500: 244 63 94;
-        --color-accent-600: 225 29 72;
-        --color-accent-700: 190 18 60;
-        --color-accent-800: 159 18 57;
-        --color-accent-900: 136 19 55;
-        --color-accent-950: 76 5 25;
-    }
-
-    .dark {
-        /* Dark Theme - Violet Brand */
-        --color-brand-50: 245 243 255;
-        --color-brand-100: 237 233 254;
-        --color-brand-200: 221 214 254;
-        --color-brand-300: 196 181 253;
-        --color-brand-400: 167 139 250;
-        --color-brand-500: 139 92 246;
-        --color-brand-600: 124 58 237;
-        --color-brand-700: 109 40 217;
-        --color-brand-800: 91 33 182;
-        --color-brand-900: 76 29 149;
-        --color-brand-950: 46 16 101;
-
-        /* Dark Theme - Fuchsia Accent */
-        --color-accent-50: 253 244 255;
-        --color-accent-100: 250 232 255;
-        --color-accent-200: 245 208 254;
-        --color-accent-300: 240 171 252;
-        --color-accent-400: 232 121 249;
-        --color-accent-500: 217 70 239;
-        --color-accent-600: 192 38 211;
-        --color-accent-700: 162 28 175;
-        --color-accent-800: 134 25 143;
-        --color-accent-900: 112 26 117;
-        --color-accent-950: 74 4 78;
-    }
-
-    html {
-        font-family: 'Inter', system-ui, sans-serif;
-    }
-
-    body {
-        /* Default to Light Mode White, Dark Mode Gradient */
-        @apply min-h-screen antialiased selection:bg-brand-500 selection:text-white bg-white text-slate-800 dark:bg-gradient-to-br dark:from-slate-900 dark:via-[#0f1021] dark:to-black dark:text-slate-200;
-    }
+:root {
+  --paper: #faf9f6;
+  --surface: #fff;
+  --ink: #172726;
+  --muted: #536460;
+  --line: #dfe5e1;
+  --edge: #c8d4cf;
+  --primary: #00786b;
+  --accent: var(--primary);
+  --soft: #dcf5eb;
+  --wash: #f5f8f6;
+  --danger: #ae263d;
+  --shadow: 0 4px 0 #18362b06, 0 14px 36px #18362b08;
 }
-
-@layer utilities {
-    .skeleton {
-        @apply rounded-lg bg-slate-200 dark:bg-slate-700 motion-safe:animate-pulse;
-    }
-
-    .glass {
-        @apply bg-white/80 dark:bg-black/30 backdrop-blur-md border border-slate-200 dark:border-white/10 shadow-lg;
-    }
-
-    .glass-card {
-        @apply bg-white/90 dark:bg-slate-900/60 backdrop-blur-lg border border-slate-200 dark:border-white/5 shadow-xl rounded-2xl;
-    }
-
-    .input-field {
-        @apply w-full bg-white dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl py-3 text-slate-900 dark:text-white placeholder-slate-600 dark:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all duration-300;
-    }
-
-    .btn-primary {
-        @apply bg-gradient-to-r from-brand-700 to-accent-700 hover:from-brand-800 hover:to-accent-800 text-white font-semibold py-3 px-6 rounded-xl shadow-lg hover:shadow-brand-500/25 transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0;
-    }
-
-    .btn-secondary {
-        @apply bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-white font-medium py-2 px-4 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors duration-200;
-    }
-
-    .text-brand-gradient {
-        @apply bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-accent-600 dark:from-brand-400 dark:to-accent-400;
-    }
+html.dark {
+  color-scheme: dark;
+  --paper: #101c1b;
+  --surface: #1b2a28;
+  --ink: #f3faf7;
+  --muted: #b6cac4;
+  --line: #344844;
+  --edge: #556d67;
+  --accent: #66e2c3;
+  --soft: #17473e;
+  --wash: #263935;
+  --danger: #ffa7b2;
+  --shadow: 0 6px 24px #0001;
 }
-html.dark { color-scheme: dark; }
-
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans Variable', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: #ffda57; color: #172726; }
+app-root { display: flex; flex-direction: column; min-height: 100svh; }
+.wrap { width: min(1160px, 90%); margin-inline: auto; }
+.page { flex: 1; padding-block: clamp(42px, 7vh, 90px) 38px; }
+app-icon { display: inline-block; width: 1.25em; flex: none; }
+.site-head { border-bottom: 1px solid var(--line); }
+.topbar, .topbar nav, .topbar a, .account, .wordmark, .foot, .theme {
+  display: flex; align-items: center;
+}
+.topbar, .foot { justify-content: space-between; }
+.topbar { min-height: 82px; font-size: 14px; font-weight: 650; }
+.wordmark { font-weight: 800; font-size: 25px; letter-spacing: -.9px; gap: 10px; }
+.topbar nav { gap: 32px; align-self: stretch; color: var(--muted); }
+.topbar nav a { gap: 8px; height: 100%; position: relative; }
+.topbar nav .current, .topbar nav a:hover, .account a:not(.account-button):hover, .foot a:hover { color: var(--accent); }
+.current::after { content: ''; position: absolute; inset: auto 0 -1px; height: 3px; background: currentColor; border-radius: 4px; }
+.account { gap: 24px; }
+.account-button { border-radius: 11px; padding: 11px 21px; background: var(--ink); color: var(--surface); }
+.account-button:hover { background: var(--accent); }
+.theme { justify-content: center; width: 38px; height: 38px; border-radius: 50%; font-size: 16px; }
+.theme:hover, .btn-secondary:hover { background: var(--soft); color: var(--accent); }
+.foot { border-top: 1px solid var(--line); padding-block: 24px; color: var(--muted); font-size: 13px; font-weight: 550; }
+.foot a span { font-size: 16px; margin-left: 3px; }
+h1, h2, h3 { letter-spacing: -.025em; }
+h1 { font-weight: 800; }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+label { font-size: 14px; font-weight: 650; }
+.input-field {
+  width: 100%;
+  min-width: 0;
+  border-radius: 11px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
+  padding-block: 13px;
+  font-weight: 500;
+  font-size: 15px;
+}
+input::placeholder { color: var(--muted); }
+.btn-primary, .btn-secondary, .paste, .expiry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color .16s, color .16s;
+}
+.btn-primary { background: var(--primary); color: white; padding: 14px 24px; }
+.btn-primary:hover { background: #005e54; }
+.btn-secondary { background: var(--wash); color: var(--ink); padding: 10px 15px; border: 1px solid var(--line); }
+button:disabled { opacity: .65; cursor: wait; }
+.error { margin-top: 16px; font-size: 14px; color: var(--danger); }
+.skeleton { background: var(--line); border-radius: 8px; @apply motion-safe:animate-pulse; }
 html input[type=datetime-local]:focus-within,
 html :is(a, button, input, select, textarea):focus-visible {
-    outline: 3px solid rgb(var(--color-brand-700));
-    outline-offset: 3px;
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
-
-html.dark input[type=datetime-local]:focus-within,
-html.dark :is(a, button, input, select, textarea):focus-visible {
-    outline-color: rgb(var(--color-brand-300));
+.auth { max-width: 440px; margin-inline: auto; padding: clamp(24px, 5vw, 40px); }
+.auth h1 { font-size: 32px; }
+.auth p { color: var(--muted); font-size: 14px; }
+.auth form { margin: 28px 0 20px; }
+.auth label, .options label { display: block; }
+.auth input, .options input { margin-top: 8px; }
+.auth a, .guest-note a { font-weight: 700; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+[hidden] { display: none !important; }
+@media (max-width: 840px) {
+  .topbar { flex-wrap: wrap; padding-top: 16px; gap: 8px; }
+  .topbar nav { width: 100%; order: 3; height: 48px; justify-content: center; gap: 24px; }
+  .account { gap: 12px; }
+  .account-button { padding: 9px 13px; }
+  .wordmark { font-size: 21px; gap: 6px; }
+  .wordmark img { width: 32px; }
+  .page { padding-block: 40px; }
+}
+@media (max-width: 510px) {
+  .topbar { font-size: 13px; }
+  .topbar nav { gap: 17px; }
+  .topbar nav a { gap: 5px; }
+  .account { gap: 10px; }
+  .theme { width: 30px; }
+  .input-field { font-size: 16px; }
+  .panel { border-radius: 17px; }
+}
+@media (max-width: 370px) {
+  .topbar nav app-icon { display: none; }
+  .wordmark { font-size: 18px; }
+  .account { gap: 6px; }
 }

@@ -74,7 +74,7 @@ describe('Analytics access', () => {
       fixture.detectChanges();
       expect(view.querySelector('.skeleton')).toBeNull();
       expect(view.textContent).toContain(outcome === 'error' ? 'Unable to load' :
-        outcome === 'empty' ? 'No activity' : 'Click Recorded');
+        outcome === 'empty' ? 'No activity' : 'Click recorded');
     });
   }
 
