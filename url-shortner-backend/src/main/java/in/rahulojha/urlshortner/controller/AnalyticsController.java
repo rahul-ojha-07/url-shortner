@@ -36,6 +36,7 @@ public class AnalyticsController {
                             .destinationUrl(mapping.getDestinationUrl())
                             .createdAt(mapping.getCreatedAt())
                             .clickCount(mapping.getClickCount())
+                            .deviceCounts(events.deviceCounts(mapping.getId()))
                             .recentClicks(events.latestClicks(mapping.getId()))
                             .build();
 

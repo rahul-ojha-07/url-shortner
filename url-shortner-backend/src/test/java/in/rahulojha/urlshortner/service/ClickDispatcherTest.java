@@ -29,10 +29,10 @@ class ClickDispatcherTest {
             sent.set(call.getArgument(0));
             throw new RedisConnectionFailureException("offline");
         }).when(stream).append(any());
-        dispatcher.submit("first");
+        dispatcher.submit("first", DeviceType.UNKNOWN);
         verify(recorder).record(List.of(sent.get()));
         doThrow(new IllegalStateException("offline")).when(recorder).record(anyList());
-        var failure = assertThrows(ResponseStatusException.class, () -> dispatcher.submit("second"));
+        var failure = assertThrows(ResponseStatusException.class, () -> dispatcher.submit("second", DeviceType.UNKNOWN));
         assertEquals(503, failure.getStatusCode().value());
     }
 
@@ -40,7 +40,7 @@ class ClickDispatcherTest {
     void stalledWorkerDoesNotBlockSubmissionOrAcknowledgeBeforeCommit() throws Exception {
         var started = new CountDownLatch(1);
         var release = new CountDownLatch(1);
-        var batch = List.of(new ClickStream.Delivery("1-0", PendingClick.create("first")));
+        var batch = List.of(new ClickStream.Delivery("1-0", PendingClick.create("first", DeviceType.UNKNOWN)));
         when(stream.read(100)).thenReturn(batch).thenReturn(List.of());
         doAnswer(call -> {
             started.countDown();
@@ -50,7 +50,7 @@ class ClickDispatcherTest {
         dispatcher.start();
         try {
             assertTrue(started.await(2, TimeUnit.SECONDS));
-            assertTimeoutPreemptively(Duration.ofSeconds(1), () -> dispatcher.submit("second"));
+            assertTimeoutPreemptively(Duration.ofSeconds(1), () -> dispatcher.submit("second", DeviceType.UNKNOWN));
             verify(stream).append(any());
             verify(stream, never()).acknowledge(anyList());
             release.countDown();
@@ -71,8 +71,8 @@ class ClickDispatcherTest {
             assertFalse(redis.hasKey(ClickStream.KEY), "Use a fresh disposable Redis instance");
             var queue = new ClickStream(redis);
             var worker = new ClickDispatcher(queue, recorder, 1, 20);
-            worker.submit("first");
-            worker.submit("second");
+            worker.submit("first", DeviceType.UNKNOWN);
+            worker.submit("second", DeviceType.UNKNOWN);
             doThrow(new IllegalStateException("temporary")).doNothing().when(recorder).record(anyList());
             worker.consume();
             assertEquals(2L, queue.backlog());

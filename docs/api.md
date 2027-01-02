@@ -46,6 +46,8 @@ curl -fsS "$base/api/my-urls" -H "$auth" | jq .
 curl -fsS "$base/api/analytics/$key" -H "$auth" | jq .
 ```
 
+Owner analytics includes `deviceCounts`, a list of `{device, total}` pairs across all recorded visits. Missing categories have zero visits. MOBILE, DESKTOP and TABLET are estimates from the User-Agent header. Unrecognized clients and historical visits count as UNKNOWN. The click pipeline discards the raw header after classification.
+
 Repeat the last command if the worker has yet to record the click. Each redirect lookup records a visit, including automated clients. If Redis cannot confirm a queued click, the API writes it directly to MySQL. If neither write can be confirmed, the redirect returns 503. A timed-out write may still complete.
 
 ## Register and sign in

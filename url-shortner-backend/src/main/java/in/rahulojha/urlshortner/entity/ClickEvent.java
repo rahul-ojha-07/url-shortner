@@ -26,6 +26,10 @@ public class ClickEvent {
     @JsonIgnore
     private String deliveryId;
 
+    @Builder.Default
+    @Column(length = 12)
+    private String device = "UNKNOWN";
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant clickedAt;

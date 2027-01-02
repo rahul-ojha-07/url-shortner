@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import in.rahulojha.urlshortner.service.DeviceType;
 
 import java.net.URI;
 import java.util.HashMap;
@@ -67,8 +68,9 @@ public class UrlController {
             headers = @Header(name = "Location", schema = @Schema(type = "string", format = "uri")))
     @ApiResponse(responseCode = "404", description = "Missing, paused or deleted", content = @Content)
     @GetMapping("/{shortKey}")
-    public ResponseEntity<Void> redirect(@PathVariable String shortKey) {
-        return urlShorteningService.getOriginalUrl(shortKey)
+    public ResponseEntity<Void> redirect(@PathVariable String shortKey,
+                                         @RequestHeader(value = "User-Agent", required = false) String agent) {
+        return urlShorteningService.getOriginalUrl(shortKey, DeviceType.parse(agent))
                 .map(url -> ResponseEntity.status(HttpStatus.FOUND)
                         .location(requireNonNull(URI.create(url)))
                         .<Void>build())

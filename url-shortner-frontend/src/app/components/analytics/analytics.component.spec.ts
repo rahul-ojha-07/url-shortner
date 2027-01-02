@@ -41,6 +41,23 @@ describe('Analytics access', () => {
     expect(harness.routeNativeElement?.textContent).toContain('https://manual.example.org');
   });
 
+  it('shows device shares for lifetime traffic including unclassified and zero visits', () => {
+    const fixture = TestBed.createComponent(AnalyticsComponent);
+    const component = fixture.componentInstance;
+    const empty = { shortKey: 'a', clickCount: 0, destinationUrl: 'https://example.org', createdAt: '', recentClicks: [] };
+    service.getAnalytics.and.returnValues(of({ ...empty, clickCount: 8, deviceCounts: [
+      { device: 'DESKTOP', total: 2 }, { device: 'MOBILE', total: 4 }, { device: 'TABLET', total: 1 },
+      { device: 'UNKNOWN', total: 1 }
+    ] }), of(empty));
+    component.shortKey = 'a';
+    component.lookupAnalytics();
+    fixture.detectChanges();
+    expect(component.devices.map(row => row.percent)).toEqual([50, 25, 12.5, 12.5]);
+    expect(fixture.nativeElement.textContent).toContain('12.5%');
+    component.lookupAnalytics();
+    expect(component.devices.map(row => row.percent)).toEqual([0, 0, 0, 0]);
+  });
+
   for (const outcome of ['success', 'empty', 'error']) {
     it('replaces loading cards on ' + outcome, () => {
       const pending = new Subject<AnalyticsResponse>();

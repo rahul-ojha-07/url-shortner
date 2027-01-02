@@ -28,7 +28,7 @@ class ClickStream {
 
     void append(PendingClick click) {
         // Stored keys are generated or validated ASCII aliases, with no whitespace.
-        var value = click.eventId() + " " + click.time() + " " + click.shortKey();
+        var value = click.eventId() + " " + click.time() + " " + click.shortKey() + " " + click.device();
         if (redis.opsForStream().add(KEY, Map.of("click", value)) == null) {
             throw new IllegalStateException("No stream acknowledgement");
         }
@@ -38,9 +38,10 @@ class ClickStream {
         List<?> values = redis.execute(READ, List.of(KEY), Integer.toString(size));
         var deliveries = new ArrayList<Delivery>();
         for (int i = 0; i < values.size(); i += 2) {
-            var parts = values.get(i + 1).toString().split(" ", 3);
+            var parts = values.get(i + 1).toString().split(" ", 4);
             deliveries.add(new Delivery(values.get(i).toString(),
-                    new PendingClick(parts[0], parts[2], Instant.parse(parts[1]))));
+                    new PendingClick(parts[0], parts[2], Instant.parse(parts[1]),
+                            parts.length == 3 ? DeviceType.UNKNOWN : DeviceType.valueOf(parts[3]))));
         }
         return deliveries;
     }

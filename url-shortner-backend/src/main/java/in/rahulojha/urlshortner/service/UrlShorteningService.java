@@ -86,11 +86,11 @@ public class UrlShorteningService {
      * Resolves a public redirect and queues a click on every hit, including cache hits.
      * Use a repository lookup for reads that should leave analytics unchanged.
      */
-    public Optional<String> getOriginalUrl(String shortKey) {
+    public Optional<String> getOriginalUrl(String shortKey, DeviceType device) {
         return cache.read(shortKey).map(url -> new RedirectCache.Destination(shortKey, url))
                 .or(() -> cache.load(shortKey))
                 .map(destination -> {
-                    clicks.submit(destination.key());
+                    clicks.submit(destination.key(), device);
                     return destination.url();
                 });
     }

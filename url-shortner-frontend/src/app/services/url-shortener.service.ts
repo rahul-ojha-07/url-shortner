@@ -19,6 +19,7 @@ export interface AnalyticsResponse {
     createdAt: string;
     clickCount: number;
     recentClicks: string[];
+    deviceCounts?: { device: string; total: number }[];
 }
 
 export interface UrlMapping {

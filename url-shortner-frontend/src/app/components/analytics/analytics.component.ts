@@ -21,6 +21,8 @@ export class AnalyticsComponent {
   error: string = '';
   signInRequired = false;
 
+  devices: { label: string; count: number; percent: number }[] = [];
+
   private request?: Subscription;
 
   constructor(private urlService: UrlShortenerService, route: ActivatedRoute) {
@@ -48,6 +50,15 @@ export class AnalyticsComponent {
     this.request = this.urlService.getAnalytics(this.shortKey).subscribe({
       next: (data) => {
         this.analytics = data;
+        const counts = new Map(data.deviceCounts?.map(row => [row.device, row.total]));
+        const total = data.clickCount;
+        const known = ['Mobile', 'Desktop', 'Tablet'].map(label => ({
+          label, count: counts.get(label.toUpperCase()) ?? 0
+        }));
+        const unknown = total - known.reduce((sum, row) => sum + row.count, 0);
+        this.devices = [...known, { label: 'Unknown', count: Math.max(0, unknown) }].map(row => ({
+          ...row, percent: total ? 100 * row.count / total : 0
+        }));
         this.loading = false;
       },
       error: ({ status }: HttpErrorResponse) => {

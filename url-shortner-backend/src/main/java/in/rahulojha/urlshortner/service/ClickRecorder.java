@@ -39,9 +39,10 @@ public class ClickRecorder {
             values.add(mapping);
             values.add(Timestamp.from(event.time()));
             values.add(event.eventId());
+            values.add(event.device().name());
         }
-        jdbc.update("insert into click_event (url_mapping_id, clicked_at, delivery_id) values " +
-                String.join(",", Collections.nCopies(fresh.size(), "(?,?,?)")), values.toArray());
+        jdbc.update("insert into click_event (url_mapping_id, clicked_at, delivery_id, device) values " +
+                String.join(",", Collections.nCopies(fresh.size(), "(?,?,?,?)")), values.toArray());
 
         var increments = new ArrayList<Object>();
         counts.forEach((id, count) -> {

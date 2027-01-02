@@ -37,8 +37,8 @@ public class ClickDispatcher {
         this.batchSize = batchSize;
     }
 
-    public void submit(String shortKey) {
-        var click = PendingClick.create(shortKey);
+    public void submit(String shortKey, DeviceType device) {
+        var click = PendingClick.create(shortKey, device);
         try {
             stream.append(click);
         } catch (RuntimeException unavailable) {

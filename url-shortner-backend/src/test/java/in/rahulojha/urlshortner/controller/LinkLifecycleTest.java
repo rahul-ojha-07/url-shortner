@@ -1,5 +1,6 @@
 package in.rahulojha.urlshortner.controller;
 
+import in.rahulojha.urlshortner.service.DeviceType;
 import in.rahulojha.urlshortner.entity.*;
 import in.rahulojha.urlshortner.repository.*;
 import in.rahulojha.urlshortner.service.ClickDispatcher;
@@ -119,7 +120,7 @@ class LinkLifecycleTest {
         redirect("https://old.test");
         change("{\"deleted\":true}", 204);
         mvc.perform(get("/life")).andExpect(status().isNotFound());
-        verify(clicks, times(1)).submit("life");
+        verify(clicks, times(1)).submit("life", DeviceType.UNKNOWN);
         mvc.perform(post("/api/shorten").header("Authorization", token).contentType("application/json")
                 .content("{\"url\":\"https://other.test\",\"customAlias\":\"life\"}"))
                 .andExpect(status().isConflict());
@@ -137,7 +138,7 @@ class LinkLifecycleTest {
         change("{\"deleted\":true}", 204);
         change("{\"deleted\":false}", 204);
         mvc.perform(get("/life")).andExpect(status().isNotFound());
-        verify(clicks, times(1)).submit("life");
+        verify(clicks, times(1)).submit("life", DeviceType.UNKNOWN);
         change("{\"active\":true}", 204);
         redirect("https://old.test");
     }
@@ -154,7 +155,7 @@ class LinkLifecycleTest {
         change("{\"active\":false}", 204);
         change("{\"active\":true}", 204);
         mvc.perform(get("/life")).andExpect(status().isGone());
-        verify(clicks, times(1)).submit("life");
+        verify(clicks, times(1)).submit("life", DeviceType.UNKNOWN);
     }
 
     @Test
@@ -195,7 +196,7 @@ class LinkLifecycleTest {
         }
         assertTrue(cache.isEmpty());
         mvc.perform(get("/life")).andExpect(status().isNotFound());
-        verify(clicks, times(1)).submit("life");
+        verify(clicks, times(1)).submit("life", DeviceType.UNKNOWN);
     }
 
     @Test
@@ -220,7 +221,7 @@ class LinkLifecycleTest {
         redirect("https://old.test");
         when(clock.instant()).thenReturn(now.plusSeconds(5));
         mvc.perform(get("/life")).andExpect(status().isGone());
-        verify(clicks, times(1)).submit("life");
+        verify(clicks, times(1)).submit("life", DeviceType.UNKNOWN);
     }
 
     @Test
@@ -239,7 +240,7 @@ class LinkLifecycleTest {
         change("{\"deleted\":true}", 204);
         cache.putAll(snapshot);
         mvc.perform(get("/life")).andExpect(status().isNotFound());
-        verify(clicks, times(2)).submit("life");
+        verify(clicks, times(2)).submit("life", DeviceType.UNKNOWN);
     }
 
     @Test

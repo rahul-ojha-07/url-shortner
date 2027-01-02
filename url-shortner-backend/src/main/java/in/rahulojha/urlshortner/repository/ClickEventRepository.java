@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import in.rahulojha.urlshortner.dto.AnalyticsResponse.DeviceCount;
 import java.time.Instant;
 import java.util.List;
 
@@ -16,4 +17,9 @@ public interface ClickEventRepository extends JpaRepository<ClickEvent, Long> {
             """)
     List<Instant> latestClicks(Long mappingId);
 
+    @Query("""
+            select coalesce(e.device, 'UNKNOWN') as device, count(e) as total
+            from ClickEvent e where e.urlMapping.id = ?1 group by e.device
+            """)
+    List<DeviceCount> deviceCounts(Long mappingId);
 }

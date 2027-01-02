@@ -1,5 +1,6 @@
 package in.rahulojha.urlshortner.controller;
 
+import in.rahulojha.urlshortner.service.DeviceType;
 import in.rahulojha.urlshortner.entity.Role;
 import in.rahulojha.urlshortner.entity.User;
 import in.rahulojha.urlshortner.repository.UserRepository;
@@ -64,7 +65,7 @@ class CreationQuotaTest {
                                                      @Autowired JwtService jwt) throws Exception {
         User owner = users.save(User.builder().email("owner@example.org").role(Role.USER).build());
         when(service.shortenUrl(any(), eq(owner))).thenReturn("link");
-        when(service.getOriginalUrl("link")).thenReturn(Optional.of("https://example.org"));
+        when(service.getOriginalUrl("link", DeviceType.UNKNOWN)).thenReturn(Optional.of("https://example.org"));
         mvc.perform(shorten("192.0.2.1").header("Authorization", "Bearer " + jwt.generateToken(owner)))
                 .andExpect(status().isOk());
         mvc.perform(get("/link")).andExpect(status().isFound()).andExpect(redirectedUrl("https://example.org"));

@@ -1,5 +1,6 @@
 package in.rahulojha.urlshortner.controller;
 
+import in.rahulojha.urlshortner.service.DeviceType;
 import in.rahulojha.urlshortner.entity.ClickEvent;
 import in.rahulojha.urlshortner.entity.Role;
 import in.rahulojha.urlshortner.entity.UrlMapping;
@@ -59,6 +60,8 @@ class AnalyticsControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.shortKey").value("abc"))
                 .andExpect(jsonPath("$.clickCount").value(1))
+                .andExpect(jsonPath("$.deviceCounts[0].device").value("UNKNOWN"))
+                .andExpect(jsonPath("$.deviceCounts[0].total").value(1))
                 .andExpect(jsonPath("$.recentClicks.length()").value(1));
     }
 
@@ -110,7 +113,7 @@ class AnalyticsControllerTest {
     @Test
     void signedOutVisitorsCanRedirectButCannotReadAnalytics() throws Exception {
         createLink(account("owner@example.org"));
-        when(shortening.getOriginalUrl("abc")).thenReturn(Optional.of("https://example.com"));
+        when(shortening.getOriginalUrl("abc", DeviceType.UNKNOWN)).thenReturn(Optional.of("https://example.com"));
         mvc.perform(get("/abc")).andExpect(status().isFound()).andExpect(redirectedUrl("https://example.com"));
         mvc.perform(get("/api/analytics/abc")).andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401))

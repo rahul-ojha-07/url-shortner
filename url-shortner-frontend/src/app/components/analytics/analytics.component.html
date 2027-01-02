@@ -103,6 +103,22 @@
             </div>
         </div>
 
+        <section class="md:col-span-3 glass-card p-6">
+            <h3 class="text-lg font-bold">Traffic by device</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400">Estimated from browser information. Older visits are unknown.</p>
+            <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                <div *ngFor="let row of devices">
+                    <div class="flex justify-between text-sm">
+                        <span>{{ row.label }} ({{ row.count | number }})</span>
+                        <strong>{{ row.percent | number:'1.0-1' }}%</strong>
+                    </div>
+                    <div aria-hidden="true" class="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-700">
+                        <div class="h-full rounded-full bg-brand-700 dark:bg-brand-300" [style.width.%]="row.percent"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- Recent Activity -->
         <div class="md:col-span-3 glass-card overflow-hidden">
             <div class="p-6 border-b border-slate-200 dark:border-white/5">

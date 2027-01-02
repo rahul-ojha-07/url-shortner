@@ -60,6 +60,8 @@ A blank key generates a new HS256 signing key per process. For persistent sessio
 
 ## Click delivery
 
+V5 adds a device category and an index for owner traffic totals. Stop previous workers before upgrading. New workers accept older queued events as UNKNOWN.
+
 V4 adds a unique nullable delivery ID to click events. Older rows retain their original counts and timestamps. Run Redis 7 with append-only persistence, `appendfsync always`, persistent storage and a no-eviction policy. The Compose files enable synchronous append-only writes. These add latency and share disk bandwidth with cache and quota operations. A lost Redis volume can lose uncommitted clicks.
 
 Check `redis-cli XLEN linksnap:clicks:v1` for the backlog and `redis-cli XPENDING linksnap:clicks:v1 recorders` for claimed deliveries. A sustained backlog above 1,000 triggers warnings. Investigate worker errors and database capacity before increasing workers. The stream grows while MySQL is unavailable. Monitor disk and memory, and never flush the shared Redis database or trim uncommitted entries. Drain to zero before replacing Redis storage.

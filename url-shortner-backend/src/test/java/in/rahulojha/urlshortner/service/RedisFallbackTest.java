@@ -36,13 +36,13 @@ class RedisFallbackTest {
         TestTransaction.flagForCommit();
         TestTransaction.end();
         try {
-            assertTimeout(Duration.ofSeconds(2), () -> assertEquals(Optional.of(URL), service.getOriginalUrl(key)));
-            assertTrue(service.getOriginalUrl("missing").isEmpty());
-            verify(clicks).submit(key);
+            assertTimeout(Duration.ofSeconds(2), () -> assertEquals(Optional.of(URL), service.getOriginalUrl(key, DeviceType.UNKNOWN)));
+            assertTrue(service.getOriginalUrl("missing", DeviceType.UNKNOWN).isEmpty());
+            verify(clicks).submit(key, DeviceType.UNKNOWN);
             verifyNoMoreInteractions(clicks);
 
             doReturn(values).when(redis).opsForValue();
-            assertEquals(Optional.of(URL), service.getOriginalUrl(key));
+            assertEquals(Optional.of(URL), service.getOriginalUrl(key, DeviceType.UNKNOWN));
             verify(values).set(eq("redirect:v2:" + key), eq(URL), any(Duration.class));
         } finally {
             urls.delete(urls.findByShortKey(key).orElseThrow());

@@ -60,11 +60,12 @@ class ClickRecorderTest {
 
     @Test
     void replayAndDuplicatesWithinABatchAreCountedOnce() {
-        var first = PendingClick.create("example");
-        var second = PendingClick.create("example");
+        var first = PendingClick.create("example", DeviceType.MOBILE);
+        var second = PendingClick.create("example", DeviceType.UNKNOWN);
         recorder.record(List.of(first, first, second));
         recorder.record(List.of(first, second));
         assertTotals(2);
+        assertEquals(1L, jdbc.queryForObject("select count(*) from click_event where device = 'MOBILE'", Long.class));
     }
 
     @Test
@@ -76,7 +77,7 @@ class ClickRecorderTest {
             for (int i = 0; i < 100; i++) {
                 writes.add(pool.submit(() -> {
                     start.await();
-                    recorder.record(List.of(PendingClick.create("example")));
+                    recorder.record(List.of(PendingClick.create("example", DeviceType.UNKNOWN)));
                     return null;
                 }));
             }
@@ -95,7 +96,7 @@ class ClickRecorderTest {
     void failedEventInsertRollsBackIncrement() {
         jdbc.execute("alter table click_event add column required_field int not null");
         try {
-            var batch = List.of(PendingClick.create("example"), PendingClick.create("example"));
+            var batch = List.of(PendingClick.create("example", DeviceType.UNKNOWN), PendingClick.create("example", DeviceType.UNKNOWN));
             assertThrows(DataAccessException.class, () -> recorder.record(batch));
             assertTotals(0);
         } finally {

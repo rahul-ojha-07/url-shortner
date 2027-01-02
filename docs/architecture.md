@@ -116,6 +116,7 @@ erDiagram
         bigint url_mapping_id FK "nullable"
         datetime clicked_at
         varchar delivery_id UK
+        varchar device
     }
 ```
 
@@ -127,9 +128,9 @@ InnoDB indexes the primary keys and foreign keys. Email and `idx_short_key` enfo
 | --- | --- | --- |
 | `users` | Generated ID, unique email, display name, password hash, role | [UserRepository](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/repository/UserRepository.java) looks up the caller by email. |
 | `url_mapping` | Generated ID, unique short key, destination text, creation time, count, nullable owner | [UrlMapping](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/UrlMapping.java) is projected into a dashboard record without the owner or event collection. |
-| `click_event` | Generated ID, mapping reference, timestamp, delivery ID | [ClickEvent](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/ClickEvent.java) stores one timestamp per recorded click. |
+| `click_event` | Generated ID, mapping reference, timestamp, delivery ID, device category | [ClickEvent](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/ClickEvent.java) stores one timestamp per recorded click. |
 
-[AnalyticsController](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/controller/AnalyticsController.java) compares owner and viewer IDs before querying events. The repository selects up to 20 timestamps using `idx_recent_clicks` on mapping ID, descending timestamp and descending event ID. The mapping supplies the lifetime counter. The event collection stays unloaded.
+[AnalyticsController](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/controller/AnalyticsController.java) compares owner and viewer IDs before querying events. The repository selects up to 20 timestamps using `idx_recent_clicks` on mapping ID, descending timestamp and descending event ID. The mapping supplies the lifetime counter. A grouped query uses the mapping and device index to count visits by category. The event collection stays unloaded.
 
 ## What to test after a change
 

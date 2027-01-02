@@ -116,14 +116,14 @@ class UrlShorteningServiceTest {
         when(valueOperations.get("redirect:v2:" + shortKey)).thenReturn(originalUrl);
 
         // Act
-        Optional<String> result = urlShorteningService.getOriginalUrl(shortKey);
+        Optional<String> result = urlShorteningService.getOriginalUrl(shortKey, DeviceType.UNKNOWN);
 
         // Assert
         assertTrue(result.isPresent());
         assertEquals(originalUrl, result.get());
 
         verifyNoInteractions(urlRepository);
-        verify(clicks).submit(shortKey);
+        verify(clicks).submit(shortKey, DeviceType.UNKNOWN);
     }
 
     @Test
@@ -140,7 +140,7 @@ class UrlShorteningServiceTest {
         when(urlRepository.findForRedirectByShortKey(shortKey)).thenReturn(Optional.of(mapping));
 
         // Act
-        Optional<String> result = urlShorteningService.getOriginalUrl(shortKey);
+        Optional<String> result = urlShorteningService.getOriginalUrl(shortKey, DeviceType.UNKNOWN);
 
         // Assert
         assertTrue(result.isPresent());
@@ -148,7 +148,7 @@ class UrlShorteningServiceTest {
 
         verify(valueOperations).set(eq("redirect:v2:" + shortKey), eq(originalUrl), any(Duration.class));
         verify(urlRepository).findForRedirectByShortKey(shortKey);
-        verify(clicks).submit(shortKey);
+        verify(clicks).submit(shortKey, DeviceType.UNKNOWN);
     }
 
     @Test
@@ -159,7 +159,7 @@ class UrlShorteningServiceTest {
         when(urlRepository.findForRedirectByShortKey(shortKey)).thenReturn(Optional.empty());
 
         // Act
-        Optional<String> result = urlShorteningService.getOriginalUrl(shortKey);
+        Optional<String> result = urlShorteningService.getOriginalUrl(shortKey, DeviceType.UNKNOWN);
 
         // Assert
         assertFalse(result.isPresent());

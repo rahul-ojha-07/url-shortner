@@ -12,5 +12,7 @@ public class AnalyticsResponse {
     private String destinationUrl;
     private Instant createdAt;
     private Long clickCount;
+    public record DeviceCount(String device, long total) {}
+    private List<DeviceCount> deviceCounts;
     private List<Instant> recentClicks;
 }
