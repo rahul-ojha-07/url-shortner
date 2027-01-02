@@ -4,6 +4,14 @@
 
 The browser loads the Angular app from the web server and talks directly to Spring Boot. A shared link goes straight to Spring, so a visitor can follow it without loading Angular or signing in.
 
+## Why this design
+
+| Decision | Constraint and cost | When to revisit |
+| --- | --- | --- |
+| MySQL with InnoDB | Concurrent creators need one winner per alias. Unique indexes and transactions also keep a click and its counter together. Popular links serialize counter updates on one row. | Measure lock waits. If workers fall behind on hot keys, evaluate batched increments with event deduplication. |
+| Redis beside MySQL | Guest redirects can avoid a database round trip and quota windows can span instances. Cache invalidation adds a failure mode, and owner links still check MySQL. | Compare hit rate and tail latency by link type before expanding caching. Revisit quota fallback if uninterrupted enforcement becomes mandatory. |
+| Angular and one Spring Boot service | The UI can ship as static files. One API keeps authorization and transactions together. The browser needs a reachable API origin, and click workers share process resources with redirects. | Consider a same-origin proxy for deployment complexity or a durable queue and separate workers if click loss is unacceptable. |
+
 ## Request boundaries
 
 | Stage | Start reading here | Responsibility |
@@ -20,7 +28,7 @@ The browser loads the Angular app from the web server and talks directly to Spri
 ## Creation and concurrent requests
 
 1. [UrlController](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/controller/UrlController.java) validates [ShortenRequest](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/dto/ShortenRequest.java) and passes either the authenticated user or a null owner to [UrlShorteningService](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/service/UrlShorteningService.java).
-2. The service lowercases a supplied alias with `Locale.ROOT` or samples seven Base62 characters. Generated candidates also skip reserved names.
+2. The service lowercases a supplied alias with `Locale.ROOT` or samples seven Base62 characters (0-9, A-Z, a-z). Custom aliases allow 1 to 10 ASCII letters, digits, hyphens or underscores. The [API guide](api.md#create-a-link) lists reserved names. Generated candidates also skip reserved names.
 3. The database unique constraint settles simultaneous claims. Each save runs in its own repository transaction so a duplicate can roll back before retrying. The service checks the database error and confirms the key exists before treating it as a collision.
 4. A custom collision returns 409. Generation gets five attempts in total, including skipped reserved candidates. Exhaustion or an unrelated integrity failure reaches the generic error handler.
 5. Guest links enter the cache after commit. Owner-managed links populate it on the first successful redirect. A failed cache write leaves the database mapping usable.
@@ -79,13 +87,41 @@ On a miss, [RedirectCache](../url-shortner-backend/src/main/java/in/rahulojha/ur
 ```mermaid
 erDiagram
     USERS |o--o{ URL_MAPPING : owns
-    URL_MAPPING ||--o{ CLICK_EVENT : receives
+    URL_MAPPING |o--o{ CLICK_EVENT : receives
+    USERS {
+        bigint id PK
+        varchar email UK "nullable"
+        varchar username "nullable"
+        varchar password "nullable"
+        enum role "nullable"
+    }
+    URL_MAPPING {
+        bigint id PK
+        varchar short_key UK
+        bigint user_id FK "nullable"
+        text destination_url
+        datetime created_at "nullable"
+        datetime expires_at "nullable"
+        boolean active
+        boolean deleted
+        bigint click_count
+        bigint redirect_revision
+    }
+    CLICK_EVENT {
+        bigint id PK
+        bigint url_mapping_id FK "nullable"
+        datetime clicked_at
+    }
 ```
+
+The [Flyway migrations](../url-shortner-backend/src/main/resources/db/migration) define the diagram. Unmarked columns are required. Guest mappings have no owner. The schema permits an unassigned event, although the recorder always supplies a mapping. Registration requires the nullable credential fields and assigns a role.
+
+InnoDB indexes the primary keys and foreign keys. Email and `idx_short_key` enforce uniqueness under the case-insensitive `utf8mb4_0900_ai_ci` collation. Two generated keys differing only in case compete for the same database entry. Redis uses the stored spelling, so preserve the returned key to avoid extra misses.
 
 | Table | Key fields | Read behavior |
 | --- | --- | --- |
 | `users` | Generated ID, unique email, display name, password hash, role | [UserRepository](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/repository/UserRepository.java) looks up the caller by email. |
-| `url_mapping` | Generated ID, unique short key, destination text, creation time, count, nullable owner | [UrlMapping](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/UrlMapping.java) omits the owner and event collection from dashboard JSON. |
+| `url_mapping` | Generated ID, unique short key, destination text, creation time, count, nullable owner | [UrlMapping](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/UrlMapping.java) is projected into a dashboard record without the owner or event collection. |
 | `click_event` | Generated ID, mapping reference, timestamp | [ClickEvent](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/ClickEvent.java) stores one timestamp per recorded click. |
 
 [AnalyticsController](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/controller/AnalyticsController.java) compares owner and viewer IDs before querying events. The repository selects up to 20 timestamps using `idx_recent_clicks` on mapping ID, descending timestamp and descending event ID. The mapping supplies the lifetime counter. The event collection stays unloaded.
