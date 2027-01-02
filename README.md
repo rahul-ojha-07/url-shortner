@@ -65,7 +65,7 @@ On a fresh checkout, copy [.env.example](.env.example) to `.env` with `cp .env.e
 docker compose -f docker-compose.deploy.yml up -d --build
 ```
 
-Check readiness with `docker compose -f docker-compose.deploy.yml logs -f backend`. Once you see `Started UrlShortnerApplication`, press Ctrl+C to leave the log viewer. Open [the web app](http://localhost) once the backend has finished starting. The browser calls [the API](docs/api.md) on `http://localhost:8080`. MySQL and Redis are internal to this stack.
+Check readiness with `docker compose -f docker-compose.deploy.yml logs -f backend`. Once you see `Started UrlShortnerApplication`, press Ctrl+C to leave the log viewer. Open [the web app](http://localhost) once the backend has finished starting. The browser calls [the API](docs/api.md) on `http://localhost:8080`. MySQL and Redis are internal to this stack. For a different host or port, see [runtime configuration](url-shortner-frontend/README.md#change-the-api-address) and set `API_URL` and `CORS_ALLOWED_ORIGINS` in `.env`.
 
 ### 3. Follow your first link
 

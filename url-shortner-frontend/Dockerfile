@@ -11,7 +11,7 @@ FROM nginx:alpine
 COPY --from=build /app/dist/url-shortner-frontend/browser /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Script to substitute env vars in config.json
+# Write the browser-facing API origin at startup
 COPY entrypoint.sh /docker-entrypoint.d/40-envsubst.sh
 RUN chmod +x /docker-entrypoint.d/40-envsubst.sh
 

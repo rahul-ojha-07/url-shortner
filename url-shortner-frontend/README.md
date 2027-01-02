@@ -26,10 +26,10 @@ Open [localhost:4200](http://localhost:4200). The standalone backend allows this
 ```
 
 - **Development** — edit [src/assets/config.json](src/assets/config.json) and reload.
-- **Root Compose** — after changing `BACKEND_PORT`, update the port in that same file. From the repository root run `docker compose -f docker-compose.deploy.yml up -d --build`.
+- **Root Compose** defaults to `http://localhost:${BACKEND_PORT:-8080}`. Set `API_URL=https://links.example.org:8443` and `CORS_ALLOWED_ORIGINS=https://app.example.org` in the root `.env` for a separate public frontend. Include any non-default frontend port. Recreate both services with `docker compose -f docker-compose.deploy.yml up -d backend frontend` using the same images.
 - **Static deployment** — replace the served `assets/config.json` and reload. No TypeScript rebuild is needed. Check the served JSON in the browser's Network panel if bootstrap fails.
 
-The [entrypoint](entrypoint.sh) runs `envsubst` against the file. The checked-in JSON contains a literal URL, so setting `API_URL` alone has no effect. [Nginx](nginx.conf) falls back to `index.html` for Angular routes. Its API proxy example is commented out. Configure [allowed browser origins](../docs/transport.md) on the API and use HTTPS for both origins in production.
+The [entrypoint](entrypoint.sh) writes the public origin to the served JSON at container startup. [Nginx](nginx.conf) falls back to `index.html` for Angular routes. Its API proxy example is commented out. Configure [allowed browser origins](../docs/transport.md) on the API and use HTTPS for both origins in production.
 
 ## Find a feature
 

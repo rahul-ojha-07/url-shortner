@@ -1,4 +1,9 @@
 #!/bin/sh
-# Replace env vars in config.json
-echo "Updating config.json with environment variables..."
-envsubst < /usr/share/nginx/html/assets/config.json > /usr/share/nginx/html/assets/config.tmp.json && mv /usr/share/nginx/html/assets/config.tmp.json /usr/share/nginx/html/assets/config.json
+set -eu
+origin=${API_URL:-http://localhost:8080}
+origin=${origin%/}
+if ! printf '%s' "$origin" | grep -Eq '^https?://([A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(:[0-9]+)?$' || [ "$(printf '%s' "$origin" | wc -l)" -ne 0 ]; then
+    echo "API_URL must be an HTTP(S) origin without a path" >&2
+    exit 1
+fi
+printf '{"apiUrl":"%s"}\n' "$origin" > /usr/share/nginx/html/assets/config.json
