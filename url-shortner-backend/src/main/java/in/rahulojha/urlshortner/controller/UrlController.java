@@ -1,10 +1,15 @@
 package in.rahulojha.urlshortner.controller;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import in.rahulojha.urlshortner.dto.ShortenRequest;
 import in.rahulojha.urlshortner.dto.LinkChange;
 import in.rahulojha.urlshortner.entity.User;
 import in.rahulojha.urlshortner.exception.InvalidFieldsException;
 import in.rahulojha.urlshortner.service.UrlShorteningService;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +30,8 @@ public class UrlController {
 
     private final UrlShorteningService urlShorteningService;
 
+    @io.swagger.v3.oas.annotations.Operation(description = "Send a bearer token to own the link. Omit it for a guest link.")
+    @SecurityRequirement(name = "bearer")
     @PostMapping("/api/shorten")
     public ResponseEntity<Map<String, String>> shortenUrl(@RequestBody ShortenRequest request) {
         Map<String, String> errors = new HashMap<>();
@@ -46,6 +53,9 @@ public class UrlController {
         return ResponseEntity.ok(Map.of("shortKey", shortKey));
     }
 
+    @SecurityRequirement(name = "bearer")
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(
+            schema = @Schema(oneOf = {LinkChange.Destination.class, LinkChange.Activity.class, LinkChange.Deletion.class})))
     @PatchMapping("/api/my-urls/{shortKey}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void update(@PathVariable String shortKey, @AuthenticationPrincipal User owner,
@@ -53,6 +63,9 @@ public class UrlController {
         urlShorteningService.update(shortKey, owner, LinkChange.parse(body));
     }
 
+    @ApiResponse(responseCode = "302", description = "Follow the destination", content = @Content,
+            headers = @Header(name = "Location", schema = @Schema(type = "string", format = "uri")))
+    @ApiResponse(responseCode = "404", description = "Missing, paused or deleted", content = @Content)
     @GetMapping("/{shortKey}")
     public ResponseEntity<Void> redirect(@PathVariable String shortKey) {
         return urlShorteningService.getOriginalUrl(shortKey)

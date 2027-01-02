@@ -14,6 +14,12 @@ Use `http://localhost:8080` locally. Send JSON with `Content-Type: application/j
 | PATCH | `/api/my-urls/{shortKey}` | Owner | 204 with an empty body |
 | GET | `/api/analytics/{shortKey}` | Owner | 200 with counts and timestamps |
 
+## Generated reference
+
+For local development, start MySQL and Redis as described in the [backend guide](../url-shortner-backend/README.md). From the backend directory run `./gradlew bootRun --args='--spring.profiles.active=docs'` (use `.\gradlew.bat` in PowerShell). Keep port 8080 free for that process.
+
+Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) or download [OpenAPI JSON](http://localhost:8080/v3/api-docs). Use **Authorize** with just the JWT for owner requests. Interactive requests change the running database. Use disposable data. The default stack disables documentation and the production profiles block it even when combined with `docs`.
+
 ## Try the full workflow
 
 Run these commands together in Bash with curl and jq. Use a fresh local account and replace the sample password. For an existing account, start with the login command after setting `base`.
@@ -40,7 +46,7 @@ curl -fsS "$base/api/my-urls" -H "$auth" | jq .
 curl -fsS "$base/api/analytics/$key" -H "$auth" | jq .
 ```
 
-Repeat the last command if the worker has yet to record the click. Each successful redirect lookup queues another click, including requests from automated clients.
+Repeat the last command if the worker has yet to record the click. Each successful redirect lookup attempts to queue another click, including requests from automated clients.
 
 ## Register and sign in
 

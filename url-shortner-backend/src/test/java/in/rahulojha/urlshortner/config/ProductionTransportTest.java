@@ -12,7 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@ActiveProfiles("prod")
+@ActiveProfiles({"prod", "docs"})
 @SpringBootTest(properties = {
         "app.transport.public-origin=https://links.example.org",
         "app.transport.trusted-proxies=192.0.2.1",
@@ -21,6 +21,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class ProductionTransportTest {
     @Autowired private MockMvc mvc;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/swagger-ui/index.html", "/swagger-ui.html", "/v3/api-docs", "/v3/api-docs.yaml"})
+    void blocksDocumentationEvenWithDocsProfile(String path) throws Exception {
+        mvc.perform(get(path).secure(true)).andExpect(status().isUnauthorized());
+    }
 
     @Test
     void redirectsToConfiguredOriginEvenWithSpoofedHeaders() throws Exception {

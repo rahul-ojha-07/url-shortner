@@ -1,5 +1,6 @@
 package in.rahulojha.urlshortner.controller;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import in.rahulojha.urlshortner.dto.DashboardPage;
 import in.rahulojha.urlshortner.entity.User;
 import in.rahulojha.urlshortner.exception.InvalidFieldsException;
@@ -16,6 +17,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+@SecurityRequirement(name = "bearer")
 @RestController
 @RequiredArgsConstructor
 public class DashboardController {

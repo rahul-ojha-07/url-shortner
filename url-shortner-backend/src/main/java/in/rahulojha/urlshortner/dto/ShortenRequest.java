@@ -1,5 +1,6 @@
 package in.rahulojha.urlshortner.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -26,7 +27,9 @@ public class ShortenRequest {
     private static final Set<String> RESERVED = Set.of("api", "analytics", "dashboard", "login",
             "register", "assets", "error", "actuator", "auth", "shorten", "my-urls", "swagger-ui");
 
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
     private String url;
+    @Schema(pattern = "[A-Za-z0-9_-]{0,10}", description = "Empty generates a key. Reserved names are rejected.")
     private String customAlias;
     private Instant expiresAt;
 

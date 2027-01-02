@@ -41,16 +41,23 @@ public class SecurityConfig {
             validateOrigin(publicOrigin);
             http.addFilterBefore(new HttpsRedirectFilter(publicOrigin, split(trustedProxies)), HeaderWriterFilter.class);
         }
+        String[] documentation = {"/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml",
+                "/swagger-ui.html", "/swagger-ui/**"};
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(apiSecurityErrors)
                         .accessDeniedHandler(apiSecurityErrors))
-                .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> {
+                    if (environment.matchesProfiles("docs") && !production()) {
+                        auth.requestMatchers(HttpMethod.GET, documentation).permitAll();
+                    }
+                    auth.requestMatchers(documentation).denyAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/shorten").permitAll()
                         .requestMatchers(HttpMethod.GET, "/{shortKey}").permitAll()
-                        .anyRequest().authenticated())
+                        .anyRequest().authenticated();
+                })
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider)

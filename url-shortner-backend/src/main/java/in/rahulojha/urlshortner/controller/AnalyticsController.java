@@ -1,5 +1,6 @@
 package in.rahulojha.urlshortner.controller;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import in.rahulojha.urlshortner.dto.AnalyticsResponse;
 import in.rahulojha.urlshortner.repository.ClickEventRepository;
 import in.rahulojha.urlshortner.entity.User;
@@ -12,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+@SecurityRequirement(name = "bearer")
 @RestController
 @RequestMapping("/api/analytics")
 @RequiredArgsConstructor

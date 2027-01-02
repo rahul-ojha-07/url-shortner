@@ -1,13 +1,17 @@
 package in.rahulojha.urlshortner.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import in.rahulojha.urlshortner.exception.InvalidFieldsException;
 
 import java.util.Map;
 
 public sealed interface LinkChange {
-    record Destination(String url) implements LinkChange {}
-    record Activity(boolean active) implements LinkChange {}
-    record Deletion(boolean deleted) implements LinkChange {}
+    @Schema(additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+    record Destination(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String url) implements LinkChange {}
+    @Schema(additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+    record Activity(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean active) implements LinkChange {}
+    @Schema(additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+    record Deletion(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean deleted) implements LinkChange {}
 
     // Reject coercion of numbers or strings into destructive boolean operations.
     static LinkChange parse(Map<String, Object> body) {
