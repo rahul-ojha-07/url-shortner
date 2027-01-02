@@ -171,3 +171,7 @@ For live development, start the backend guide first and run the frontend in a se
 
 > [!IMPORTANT]
 > The supplied stack uses local HTTP and development defaults. Before exposing it publicly, configure [production transport](docs/transport.md), private credentials, a shared signing key and a browser-accessible HTTPS API address.
+
+## License
+
+Copyright (c) 2027 Rahul Ojha. This project is licensed under the [MIT License](LICENSE). See [third-party notices](docs/third-party-notices.md) for the Gradle Wrapper, Angular favicon and Heroicons.
