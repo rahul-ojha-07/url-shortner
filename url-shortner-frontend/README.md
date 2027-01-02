@@ -37,11 +37,11 @@ The [entrypoint](entrypoint.sh) writes the public origin to the served JSON at c
 
 | Route | Component | Behavior |
 | --- | --- | --- |
-| `/` | [Home](src/app/components/home/home.component.ts) | Create and copy a link. The alias field appears when signed in. |
+| `/` | [Home](src/app/components/home/home.component.ts) | Create a link, copy it or download its QR code as a PNG. The alias field appears when signed in. |
 | `/register` | [Register](src/app/components/register/register.component.ts) | Submit display name, email and password, then return home. |
 | `/login` | [Login](src/app/components/login/login.component.ts) | Sign in with email and password, then return home. |
-| `/dashboard` | [Dashboard](src/app/components/dashboard/dashboard.component.ts) | Load the caller's links on entry and copy full URLs. [authGuard](src/app/auth.guard.ts) sends guests to login. |
-| `/analytics` | [Analytics](src/app/components/analytics/analytics.component.ts) | Accept a key. Anyone can open the form. The API enforces ownership and the UI prompts guests to sign in. |
+| `/dashboard` | [Dashboard](src/app/components/dashboard/dashboard.component.ts) | Manage links, copy URLs and download QR codes. [authGuard](src/app/auth.guard.ts) sends guests to login. |
+| `/analytics` | [Analytics](src/app/components/analytics/analytics.component.ts) | Load the selected key or enter one to see recent visits and device shares. Anyone can open the form. The API enforces ownership and the UI prompts guests to sign in. |
 
 [AppComponent](src/app/app.component.ts) contains the live navigation, footer and theme toggle in its inline template. It reads `theme` from local storage, falling back to the system preference. Each feature component has its own HTML and CSS alongside its TypeScript.
 

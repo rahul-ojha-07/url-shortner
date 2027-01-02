@@ -169,7 +169,7 @@ For live development, start the backend guide first and run the frontend in a se
 | Backend exits on first boot | Run `docker compose -f docker-compose.deploy.yml logs --tail=100 mysql backend`. Compose waits for the MySQL health check. Once the database is healthy, run `docker compose -f docker-compose.deploy.yml up -d backend`. |
 | MySQL rejects a changed password | MySQL initializes credentials only on an empty volume. Restore the matching credentials or rotate them in MySQL. Removing the volume erases saved data. |
 | Port 80 is busy | Set `FRONTEND_PORT=8081` in `.env`, rerun the start commands and open `http://localhost:8081`. |
-| Browser calls the wrong server | If you change `BACKEND_PORT`, also [update the frontend configuration](url-shortner-frontend/README.md#change-the-api-address). |
+| Browser calls the wrong server | Recreate the frontend after changing `BACKEND_PORT`. Check whether [`API_URL`](url-shortner-frontend/README.md#change-the-api-address) overrides the default. |
 | Dashboard returns 401 | Log out and sign in again. The stored token may have expired or the signing key may have changed. |
 | Analytics returns 404 | Use the returned key and the account that created it. Anonymous links have no owner. |
 
