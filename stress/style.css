@@ -1,0 +1,58 @@
+*{box-sizing:border-box}
+:root{font:14px "Segoe UI",system-ui,sans-serif;color:#192434;background:#f4f6f9;--muted:#606d80;--edge:#e0e5ec;--blue:#5244d5}
+body,h1,h2,p{margin:0}
+.wrap{width:min(1250px,94%);margin:auto}
+header{background:#152033;color:white}
+header .wrap,.line,.title,strong{display:flex;align-items:center;gap:12px}
+header .wrap{height:62px}
+strong{font-size:20px;letter-spacing:-.7px}
+header span{border-left:1px solid #566175;padding-left:16px;margin-left:6px;color:#cad0dc}
+#health{margin-left:auto;color:#ffd28b}
+#health.ok{color:#bcf77b}
+#health:before{content:'●';margin-right:7px}
+.title{margin:24px 0 20px;flex-wrap:wrap}
+h1{font-size:29px;letter-spacing:-1px;margin-right:auto}
+h2{font-size:16px;letter-spacing:-.3px;font-weight:650}
+.layout{display:grid;grid-template-columns:265px minmax(0,1fr);gap:20px;align-items:start;padding-bottom:40px}
+section{display:grid;gap:16px;min-width:0;grid-template-columns:100%}
+article,form{border:1px solid var(--edge);border-radius:15px;padding:20px;background:white;box-shadow:0 2px 4px #26355705}
+button,select,input{font:inherit;font-weight:550;color:inherit;background:white;border:1px solid #d6dce5;border-radius:8px;min-height:38px;padding:0 13px;max-width:100%}
+button,select{cursor:pointer;font-size:13px}
+button:hover{border-color:var(--blue)}
+button:disabled{opacity:.55;cursor:default}
+.presets{display:flex;padding:3px;background:#f1f3f8;border-radius:9px;margin:18px 0}
+.presets button{border:0;flex:1;padding:0 6px;color:var(--muted);background:none;font-size:12px;min-height:31px}
+.presets button.active{background:white;color:var(--blue);box-shadow:0 1px 4px #17203122}
+label{display:block;margin:15px 0;font-weight:550;font-size:13px}
+input{width:100%;display:block;margin-top:6px;font-size:15px}
+.estimate,p,#summary,small{color:var(--muted);font-size:13px;font-weight:450;line-height:1.55}
+.estimate{margin:20px 0 14px;padding-top:14px;border-top:1px solid var(--edge)}
+#start,#stop{background:var(--blue);color:white;border:0;width:100%;height:43px;font-size:14px}
+#stop{background:#b53344}
+p{margin-top:13px}
+#message,#errors,.bad{color:#ae2638}
+#message:empty{display:none}
+#status{padding:4px 10px;font-size:12px;border-radius:20px;color:var(--blue);background:#efedff}
+#status.Passed{color:#077655;background:#dcf8ec}
+#status.Issues,#status.Failed{color:#a82a30;background:#ffe4e6}
+#duration{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+#summary{margin-top:9px}
+progress{width:100%;height:6px;display:block;appearance:none;border:0;background:#eceef6;border-radius:9px;overflow:hidden;margin:12px 0 18px}
+progress::-webkit-progress-bar{background:#eceef6}
+progress::-webkit-progress-value{background:var(--blue)}
+#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#metrics div+div{border-left:1px solid var(--edge);padding-left:16px}
+#metrics b{display:block;font-size:clamp(21px,2vw,29px);letter-spacing:-1px;font-weight:600}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.plots article{min-width:0}
+h2 small{float:right;letter-spacing:0}
+.chart{margin-top:12px;min-height:130px;color:var(--muted);display:grid;place-items:center}
+.chart svg{width:100%;overflow:visible;display:block}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:right;margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:9px;border-bottom:1px solid #edf0f5}
+th{font-weight:500;background:#f6f8fb;color:var(--muted)}
+th:first-child,td:first-child{text-align:left;font-weight:600}
+#errors{margin-top:6px}
+@media(max-width:950px){.layout{grid-template-columns:225px minmax(0,1fr);gap:12px}article,form{padding:14px}.plots{grid-template-columns:1fr}.chart svg{max-height:205px}#metrics{grid-template-columns:1fr 1fr}#metrics div+div{padding-left:0;border:0}}
+@media(max-width:700px){header span{display:none}.title h1{width:100%}.layout{display:block}form{margin-bottom:12px}label{display:inline-block;width:48%;margin:4px 0}label:nth-of-type(odd){margin-right:2%}.title{gap:7px}#history{max-width:58%}}

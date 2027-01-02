@@ -1,0 +1,49 @@
+name: linksnap-stress
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: loadtest
+      MYSQL_USER: runner
+      MYSQL_PASSWORD: disposable
+    healthcheck:
+      test: ["CMD", "mysql", "-h127.0.0.1", "-urunner", "-pdisposable", "loadtest", "-e", "SELECT 1"]
+      interval: 3s
+      retries: 30
+    networks: [lab]
+  redis:
+    image: redis:7.0-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    networks: [lab]
+  backend:
+    image: url-shortner-backend:latest
+    pull_policy: never
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/loadtest?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: runner
+      DB_PASSWORD: disposable
+      REDIS_HOST: redis
+      APP_QUOTA_REGISTER_LIMIT: 10000
+      SPRING_JPA_SHOW_SQL: "false"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks: [lab]
+  dashboard:
+    image: node:22-alpine
+    working_dir: /app
+    command: node server.mjs
+    ports: ["127.0.0.1:9091:9091"]
+    volumes:
+      - ./:/app:ro
+      - reports:/reports
+    depends_on: [backend]
+    networks: [default, lab]
+networks:
+  lab:
+    internal: true
+volumes:
+  reports:

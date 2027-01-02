@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkSnap · Load testing</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap"><strong><svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" rx="9" fill="#bbf565"/><path d="M5 17h6l4-10 4 18 3-8h5" fill="none" stroke="#142022" stroke-width="2.6" stroke-linejoin="round"/></svg>LinkSnap</strong><span>Performance</span><small id="health">Connecting…</small></div></header>
+<main class="wrap">
+<div class="title"><h1>Load testing</h1><select id="history" aria-label="Run history"></select><button id="export" disabled>↓ &nbsp; Export JSON</button></div>
+<div class="layout">
+<form id="work">
+<h2>Workload</h2>
+<div class="presets"><button type="button">Smoke</button><button type="button" class="active">Standard</button><button type="button">Heavy</button></div>
+<label>Accounts<input type="number" id="accounts" min="1" max="500" required value="10"></label>
+<label>Links per account<input type="number" id="links" min="1" max="100" required value="10"></label>
+<label>Visits per link<input type="number" id="visits" min="1" max="1000" required value="20"></label>
+<label>Concurrency<input type="number" id="concurrency" min="1" max="100" required value="10"></label>
+<div class="estimate" id="estimate"></div>
+<button id="start" disabled>▶ &nbsp; Start test</button>
+<button id="stop" type="button" hidden>■ &nbsp; Stop test</button>
+<p id="message" role="alert"></p>
+<p>Uses a separate Docker stack. Visits check redirects without following external links.</p>
+</form>
+<section>
+<article class="report">
+<div class="line"><h2>Run overview</h2><b id="status">Ready</b><span id="duration">0.0 s</span></div>
+<div id="summary">Choose a workload to begin.</div>
+<progress max="1" value="0"></progress>
+<div id="metrics"></div>
+</article>
+<div class="plots">
+<article><h2>Throughput <small>req/s</small></h2><div class="chart" id="traffic"></div></article>
+<article><h2>Response time <small>p95 · ms</small></h2><div class="chart" id="latency"></div></article>
+</div>
+<article class="detail">
+<h2>Endpoint breakdown</h2>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Requests</th><th>Req/s</th><th>Failed</th><th>p50</th><th>p95</th><th>p99</th></tr></thead><tbody></tbody></table></div>
+<p id="checks"></p><div id="errors"></div>
+</article>
+</section>
+</div>
+</main>
+</body>
+</html>

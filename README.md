@@ -42,6 +42,10 @@ Guest links stay anonymous after registration. Sign in **before** creating a lin
 | --- | --- | --- |
 | ![Creation form showing a new field3771 link for a field notes guide](docs/images/create.png) | ![Owner dashboard showing the active field3771 link and three clicks](docs/images/dashboard.png) | ![Analytics for field3771 with three recent click timestamps](docs/images/analytics.png) |
 
+## Local load testing
+
+With the Docker backend image built, run `docker compose -f stress/compose.yaml up -d` and open [the dashboard](http://127.0.0.1:9091). The [load testing guide](stress/README.md) covers presets, isolation, report interpretation and cleanup.
+
 ## Quick start
 
 Install Git and Docker with Compose v2. Leave ports 80 and 8080 free. The containers include the Java and Node build tools.
