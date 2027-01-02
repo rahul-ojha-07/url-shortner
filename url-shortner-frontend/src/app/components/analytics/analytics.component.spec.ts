@@ -30,6 +30,15 @@ describe('Analytics access', () => {
     expect(component.shortKey).toBe('');
     expect(component.analytics).toBeNull();
     expect(service.getAnalytics).toHaveBeenCalledOnceWith('GUqrRhf');
+    component.shortKey = 'manual';
+    service.getAnalytics.and.returnValue(of({
+      shortKey: 'manual', clickCount: 0, destinationUrl: 'https://manual.example.org', createdAt: '', recentClicks: []
+    }));
+    harness.detectChanges();
+    harness.routeNativeElement!.querySelector('button')!.click();
+    harness.detectChanges();
+    expect(service.getAnalytics).toHaveBeenCalledWith('manual');
+    expect(harness.routeNativeElement?.textContent).toContain('https://manual.example.org');
   });
 
   for (const status of [401, 403, 404]) {
