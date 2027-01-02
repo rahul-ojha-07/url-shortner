@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from './services/auth.service';
@@ -25,14 +25,14 @@ import { Observable } from 'rxjs';
                   routerLink="/" 
                   routerLinkActive="border-blue-500 text-gray-900 dark:text-white" 
                   [routerLinkActiveOptions]="{exact: true}"
-                  class="border-transparent text-gray-500 dark:text-gray-400 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors"
+                  class="border-transparent text-gray-600 dark:text-gray-400 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors"
                 >
                   Shorten
                 </a>
                 <a 
                   routerLink="/analytics" 
                   routerLinkActive="border-blue-500 text-gray-900 dark:text-white"
-                  class="border-transparent text-gray-500 dark:text-gray-400 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors"
+                  class="border-transparent text-gray-600 dark:text-gray-400 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors"
                 >
                   Analytics
                 </a>
@@ -40,7 +40,7 @@ import { Observable } from 'rxjs';
                   <a 
                     routerLink="/dashboard" 
                     routerLinkActive="border-blue-500 text-gray-900 dark:text-white"
-                    class="border-transparent text-gray-500 dark:text-gray-400 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors"
+                    class="border-transparent text-gray-600 dark:text-gray-400 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-300 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors"
                   >
                     Dashboard
                   </a>
@@ -53,14 +53,14 @@ import { Observable } from 'rxjs';
               <ng-container *ngIf="isLoggedIn$ | async; else guestLinks">
                  <button 
                   (click)="logout()" 
-                  class="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+                  class="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
                 >
                   Logout
                 </button>
               </ng-container>
               <ng-template #guestLinks>
                 <div class="hidden sm:flex items-center gap-4">
-                  <a routerLink="/login" class="text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">Login</a>
+                  <a routerLink="/login" class="text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">Login</a>
                   <a routerLink="/register" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded-lg transition-colors shadow-sm">Get Started</a>
                 </div>
               </ng-template>
@@ -68,7 +68,7 @@ import { Observable } from 'rxjs';
               <!-- Dark Mode Toggle -->
               <button 
                 (click)="toggleTheme()" 
-                class="p-2 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none transition-colors"
+                class="p-2 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                 [attr.aria-label]="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
               >
                 <svg *ngIf="isDark" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -84,17 +84,17 @@ import { Observable } from 'rxjs';
         
         <!-- Mobile menu -->
         <div class="sm:hidden border-t border-gray-100 dark:border-gray-700 flex flex-col py-2 px-4 space-y-2">
-           <a routerLink="/" routerLinkActive="text-blue-600 dark:text-blue-400" [routerLinkActiveOptions]="{exact: true}" class="text-sm font-medium text-gray-500 dark:text-gray-400 p-2 block">Shorten</a>
-           <a routerLink="/analytics" routerLinkActive="text-blue-600 dark:text-blue-400" class="text-sm font-medium text-gray-500 dark:text-gray-400 p-2 block">Analytics</a>
+           <a routerLink="/" routerLinkActive="text-blue-600 dark:text-blue-400" [routerLinkActiveOptions]="{exact: true}" class="text-sm font-medium text-gray-600 dark:text-gray-400 p-2 block">Shorten</a>
+           <a routerLink="/analytics" routerLinkActive="text-blue-600 dark:text-blue-400" class="text-sm font-medium text-gray-600 dark:text-gray-400 p-2 block">Analytics</a>
            <ng-container *ngIf="isLoggedIn$ | async">
-              <a routerLink="/dashboard" routerLinkActive="text-blue-600 dark:text-blue-400" class="text-sm font-medium text-gray-500 dark:text-gray-400 p-2 block">Dashboard</a>
+              <a routerLink="/dashboard" routerLinkActive="text-blue-600 dark:text-blue-400" class="text-sm font-medium text-gray-600 dark:text-gray-400 p-2 block">Dashboard</a>
            </ng-container>
            <div class="border-t border-gray-100 dark:border-gray-700 pt-2 flex flex-col gap-2">
              <ng-container *ngIf="isLoggedIn$ | async; else mobileGuestLinks">
-                <button (click)="logout()" class="text-left text-sm font-medium text-gray-500 dark:text-gray-400 p-2 block">Logout</button>
+                <button (click)="logout()" class="text-left text-sm font-medium text-gray-600 dark:text-gray-400 p-2 block">Logout</button>
              </ng-container>
              <ng-template #mobileGuestLinks>
-                <a routerLink="/login" class="text-sm font-medium text-gray-500 dark:text-gray-400 p-2 block">Login</a>
+                <a routerLink="/login" class="text-sm font-medium text-gray-600 dark:text-gray-400 p-2 block">Login</a>
                 <a routerLink="/register" class="text-sm font-medium text-blue-600 dark:text-blue-400 p-2 block font-bold">Register</a>
              </ng-template>
            </div>
@@ -108,7 +108,7 @@ import { Observable } from 'rxjs';
       
       <!-- Footer -->
       <footer class="bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700 py-6">
-        <div class="max-w-5xl mx-auto px-4 text-center text-sm text-gray-500 dark:text-gray-400">
+        <div class="max-w-5xl mx-auto px-4 text-center text-sm text-gray-600 dark:text-gray-400">
           <p>&copy; 2026 URL Shortener. Built with Angular & Spring Boot.</p>
         </div>
       </footer>
@@ -124,26 +124,27 @@ export class AppComponent implements OnInit {
     this.isLoggedIn$ = this.authService.isLoggedIn$;
   }
 
+  private readonly destroyRef = inject(DestroyRef);
+
   ngOnInit() {
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      this.isDark = true;
-      document.documentElement.classList.add('dark');
-    } else {
-      this.isDark = false;
-      document.documentElement.classList.remove('dark');
-    }
+    const system = window.matchMedia('(prefers-color-scheme: dark)');
+    const sync = () => {
+      const saved = localStorage.getItem('theme');
+      this.applyTheme(saved === 'dark' || (saved !== 'light' && system.matches));
+    };
+    sync();
+    system.addEventListener('change', sync);
+    this.destroyRef.onDestroy(() => system.removeEventListener('change', sync));
   }
 
   toggleTheme() {
-    this.isDark = !this.isDark;
-    if (this.isDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
+    this.applyTheme(!this.isDark);
+    localStorage.setItem('theme', this.isDark ? 'dark' : 'light');
+  }
+
+  private applyTheme(dark: boolean) {
+    this.isDark = dark;
+    document.documentElement.classList.toggle('dark', dark);
   }
 
   logout() {

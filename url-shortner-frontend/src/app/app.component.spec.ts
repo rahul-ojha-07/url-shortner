@@ -8,7 +8,18 @@ describe('AppComponent', () => {
   let component: AppComponent;
   let fixture: ComponentFixture<AppComponent>;
 
+  const system = Object.assign(new EventTarget(), { matches: false });
+  const previous = localStorage.getItem('theme');
+  afterEach(() => {
+    if (previous == null) localStorage.removeItem('theme');
+    else localStorage.setItem('theme', previous);
+    document.documentElement.classList.remove('dark');
+  });
+
   beforeEach(async () => {
+    localStorage.removeItem('theme');
+    system.matches = false;
+    spyOn(window, 'matchMedia').and.returnValue(system as MediaQueryList);
     await TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
@@ -20,6 +31,19 @@ describe('AppComponent', () => {
     fixture = TestBed.createComponent(AppComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('follows system changes until a persistent override is selected', () => {
+    system.matches = true;
+    system.dispatchEvent(new Event('change'));
+    expect(component.isDark).toBeTrue();
+    component.toggleTheme();
+    expect(localStorage.getItem('theme')).toBe('light');
+    system.dispatchEvent(new Event('change'));
+    expect(document.documentElement.classList.contains('dark')).toBeFalse();
+    const reload = TestBed.createComponent(AppComponent);
+    reload.detectChanges();
+    expect(reload.componentInstance.isDark).toBeFalse();
   });
 
   it('should create', () => {
