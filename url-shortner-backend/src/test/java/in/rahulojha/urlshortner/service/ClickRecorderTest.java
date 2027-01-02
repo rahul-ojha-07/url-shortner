@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -58,6 +59,15 @@ class ClickRecorderTest {
     }
 
     @Test
+    void replayAndDuplicatesWithinABatchAreCountedOnce() {
+        var first = PendingClick.create("example");
+        var second = PendingClick.create("example");
+        recorder.record(List.of(first, first, second));
+        recorder.record(List.of(first, second));
+        assertTotals(2);
+    }
+
+    @Test
     void concurrentClicksIncrementBothTotals() throws Exception {
         var pool = Executors.newFixedThreadPool(8);
         var start = new CountDownLatch(1);
@@ -66,7 +76,7 @@ class ClickRecorderTest {
             for (int i = 0; i < 100; i++) {
                 writes.add(pool.submit(() -> {
                     start.await();
-                    recorder.record("example");
+                    recorder.record(List.of(PendingClick.create("example")));
                     return null;
                 }));
             }
@@ -85,7 +95,8 @@ class ClickRecorderTest {
     void failedEventInsertRollsBackIncrement() {
         jdbc.execute("alter table click_event add column required_field int not null");
         try {
-            assertThrows(DataAccessException.class, () -> recorder.record("example"));
+            var batch = List.of(PendingClick.create("example"), PendingClick.create("example"));
+            assertThrows(DataAccessException.class, () -> recorder.record(batch));
             assertTotals(0);
         } finally {
             jdbc.execute("alter table click_event drop column required_field");

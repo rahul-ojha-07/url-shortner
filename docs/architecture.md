@@ -8,9 +8,9 @@ The browser loads the Angular app from the web server and talks directly to Spri
 
 | Decision | Constraint and cost | When to revisit |
 | --- | --- | --- |
-| MySQL with InnoDB | Concurrent creators need one winner per alias. Unique indexes and transactions also keep a click and its counter together. Popular links serialize counter updates on one row. | Measure lock waits. If workers fall behind on hot keys, evaluate batched increments with event deduplication. |
+| MySQL with InnoDB | Concurrent creators need one winner per alias. Unique indexes and transactions also keep a click and its counter together. Popular links serialize counter updates on one row. | Measure lock waits. Tune batch size and worker count if workers fall behind on hot keys. |
 | Redis beside MySQL | Guest redirects can avoid a database round trip and quota windows can span instances. Cache invalidation adds a failure mode, and owner links still check MySQL. | Compare hit rate and tail latency by link type before expanding caching. Revisit quota fallback if uninterrupted enforcement becomes mandatory. |
-| Angular and one Spring Boot service | The UI can ship as static files. One API keeps authorization and transactions together. The browser needs a reachable API origin, and click workers share process resources with redirects. | Consider a same-origin proxy for deployment complexity or a durable queue and separate workers if click loss is unacceptable. |
+| Angular and one Spring Boot service | The UI can ship as static files. One API keeps authorization and transactions together. The browser needs a reachable API origin, and click workers share process resources with redirects. | Consider a same-origin proxy for deployment complexity or separate workers if click processing slows redirects. |
 
 ## Request boundaries
 
@@ -59,11 +59,15 @@ sequenceDiagram
         end
     end
     alt Destination found
-        A-)W: Submit key to bounded queue
-        par Public response
+        A->>R: Append click to stream
+        alt Redis acknowledged
             A-->>V: 302 with Location
-        and Background transaction
-            W->>D: Increment count and insert event
+            W->>R: Claim batch
+            W->>D: Commit new events and grouped increments
+            W->>R: Acknowledge and remove committed entries
+        else Redis unavailable or timeout
+            A->>D: Record same delivery ID directly
+            A-->>V: 302 on commit or 503 if unconfirmed
         end
     else Expired link
         A-->>V: 410
@@ -78,9 +82,9 @@ Owner entries begin with an `owner:<revision>` line. Each edit, pause, resume, d
 
 On a miss, [RedirectCache](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/service/RedirectCache.java) holds a shared database row lock while checking the link and publishing the destination. Owner updates acquire an exclusive lock and evict the stored key before commit. This prevents a concurrent cache fill from restoring the old destination after an edit. A failed eviction rolls back the update. A failed database commit leaves the cache cold so the next lookup reads the unchanged link.
 
-[ClickDispatcher](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/service/ClickDispatcher.java) runs a bounded executor and allows five seconds for orderly shutdown before requesting an immediate stop. A full queue, shutdown or worker failure can drop clicks. The queue has no durable replay. A successful redirect therefore does not guarantee a recorded event.
+[ClickDispatcher](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/service/ClickDispatcher.java) appends a UUID, request timestamp and canonical key to the Redis stream `linksnap:clicks:v1`. The API waits for an acknowledgement before returning 302. On Redis errors it submits the same UUID directly to MySQL. An ambiguous timeout can result in both paths running. A client retry creates a new visit.
 
-[ClickRecorder](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/service/ClickRecorder.java) runs in a separate Spring bean so a worker enters a fresh transaction. [UrlRepository](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/repository/UrlRepository.java) increments the count in SQL and holds the row lock. [ClickEventRepository](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/repository/ClickEventRepository.java) inserts the event with database time. A zero-row update skips insertion. If insertion fails after an increment, the transaction rolls back. The recorded time reflects processing time, which can lag the request.
+[ClickRecorder](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/service/ClickRecorder.java) locks the affected mappings, skips committed delivery IDs, inserts the remaining events in one statement and increments each counter by its batch total in the same transaction. A unique index enforces delivery identity. Workers acknowledge and delete entries only after commit. [Stream reads](../url-shortner-backend/src/main/resources/click-read.lua) reclaim deliveries idle for three seconds, including those left by a crash between commit and acknowledgement.
 
 ## Storage and ownership
 
@@ -111,6 +115,7 @@ erDiagram
         bigint id PK
         bigint url_mapping_id FK "nullable"
         datetime clicked_at
+        varchar delivery_id UK
     }
 ```
 
@@ -122,7 +127,7 @@ InnoDB indexes the primary keys and foreign keys. Email and `idx_short_key` enfo
 | --- | --- | --- |
 | `users` | Generated ID, unique email, display name, password hash, role | [UserRepository](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/repository/UserRepository.java) looks up the caller by email. |
 | `url_mapping` | Generated ID, unique short key, destination text, creation time, count, nullable owner | [UrlMapping](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/UrlMapping.java) is projected into a dashboard record without the owner or event collection. |
-| `click_event` | Generated ID, mapping reference, timestamp | [ClickEvent](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/ClickEvent.java) stores one timestamp per recorded click. |
+| `click_event` | Generated ID, mapping reference, timestamp, delivery ID | [ClickEvent](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/entity/ClickEvent.java) stores one timestamp per recorded click. |
 
 [AnalyticsController](../url-shortner-backend/src/main/java/in/rahulojha/urlshortner/controller/AnalyticsController.java) compares owner and viewer IDs before querying events. The repository selects up to 20 timestamps using `idx_recent_clicks` on mapping ID, descending timestamp and descending event ID. The mapping supplies the lifetime counter. The event collection stays unloaded.
 

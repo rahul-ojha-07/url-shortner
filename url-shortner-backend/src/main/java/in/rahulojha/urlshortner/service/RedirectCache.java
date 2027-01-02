@@ -65,15 +65,17 @@ public class RedirectCache {
     // Hold the shared row lock through publication. A writer must acquire the exclusive
     // lock before evicting, so a concurrent miss cannot republish the previous destination.
     @Transactional
-    public Optional<String> load(String shortKey) {
+    public Optional<Destination> load(String shortKey) {
         return urls.findForRedirectByShortKey(shortKey)
                 .filter(link -> link.isActive() && !link.isDeleted())
                 .map(link -> {
                     checkExpiration(link.getExpiresAt());
                     publish(link);
-                    return link.getDestinationUrl();
+                    return new Destination(link.getShortKey(), link.getDestinationUrl());
                 });
     }
+
+    record Destination(String key, String url) {}
 
     private void checkExpiration(Instant expiration) {
         if (expiration != null && !clock.instant().isBefore(expiration)) {

@@ -49,6 +49,9 @@ services:
 
   redis:
     image: redis:7.0-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "always"]
+    volumes:
+      - redis_data_deploy:/data
     networks:
       - app-network
 
@@ -58,3 +61,4 @@ networks:
 
 volumes:
   mysql_data_deploy:
+  redis_data_deploy:

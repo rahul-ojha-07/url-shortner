@@ -22,6 +22,10 @@ public class ClickEvent {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(length = 36, unique = true)
+    @JsonIgnore
+    private String deliveryId;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant clickedAt;

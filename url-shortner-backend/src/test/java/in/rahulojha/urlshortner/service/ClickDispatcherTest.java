@@ -1,73 +1,90 @@
 package in.rahulojha.urlshortner.service;
 
-import in.rahulojha.urlshortner.controller.UrlController;
-import in.rahulojha.urlshortner.repository.UrlRepository;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
-import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.net.URI;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ClickDispatcherTest {
     private final ClickRecorder recorder = mock(ClickRecorder.class);
-    private final UrlRepository urls = mock(UrlRepository.class);
-    private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
+    private final ClickStream stream = mock(ClickStream.class);
+    private final ClickDispatcher dispatcher = new ClickDispatcher(stream, recorder, 1, 100);
 
     @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void blockedWorkerAndFullQueueNeverDelayOrFailCachedRedirects(CapturedOutput output) throws Exception {
+    void timedOutAppendFallsBackWithSameIdAndBothStoresFailClosed() {
+        var sent = new AtomicReference<PendingClick>();
+        doAnswer(call -> {
+            sent.set(call.getArgument(0));
+            throw new RedisConnectionFailureException("offline");
+        }).when(stream).append(any());
+        dispatcher.submit("first");
+        verify(recorder).record(List.of(sent.get()));
+        doThrow(new IllegalStateException("offline")).when(recorder).record(anyList());
+        var failure = assertThrows(ResponseStatusException.class, () -> dispatcher.submit("second"));
+        assertEquals(503, failure.getStatusCode().value());
+    }
+
+    @Test
+    void stalledWorkerDoesNotBlockSubmissionOrAcknowledgeBeforeCommit() throws Exception {
         var started = new CountDownLatch(1);
         var release = new CountDownLatch(1);
-        var requestThread = Thread.currentThread();
+        var batch = List.of(new ClickStream.Delivery("1-0", PendingClick.create("first")));
+        when(stream.read(100)).thenReturn(batch).thenReturn(List.of());
         doAnswer(call -> {
-            assertNotSame(requestThread, Thread.currentThread());
             started.countDown();
             assertTrue(release.await(5, TimeUnit.SECONDS));
-            throw new IllegalStateException("database unavailable");
-        }).when(recorder).record("first");
-        var dispatcher = new ClickDispatcher(recorder, 1, 1);
+            return null;
+        }).when(recorder).record(anyList());
+        dispatcher.start();
         try {
-            @SuppressWarnings("unchecked")
-            ValueOperations<String, String> values = mock(ValueOperations.class);
-            when(redis.opsForValue()).thenReturn(values);
-            when(values.get(anyString())).thenReturn("https://example.org/path");
-            var clock = java.time.Clock.systemUTC();
-            var cache = new RedirectCache(urls, redis, clock);
-            var controller = new UrlController(new UrlShorteningService(urls, cache, clock, dispatcher));
-            assertRedirect(controller, "first");
             assertTrue(started.await(2, TimeUnit.SECONDS));
-            assertTimeoutPreemptively(Duration.ofSeconds(1), () -> {
-                assertRedirect(controller, "queued");
-                assertRedirect(controller, "rejected");
-            });
-            assertTrue(output.getAll().contains("Dropped click because the tracking queue is full"));
+            assertTimeoutPreemptively(Duration.ofSeconds(1), () -> dispatcher.submit("second"));
+            verify(stream).append(any());
+            verify(stream, never()).acknowledge(anyList());
             release.countDown();
-            verify(recorder, timeout(2000)).record("queued");
-            assertTrue(output.getAll().contains("Dropped click after recording failed"));
-            assertRedirect(controller, "recovered");
-            verify(recorder, timeout(2000)).record("recovered");
-            verifyNoInteractions(urls);
+            verify(stream, timeout(2000)).acknowledge(batch);
         } finally {
             release.countDown();
             dispatcher.close();
         }
-        verify(recorder).record("first");
-        verifyNoMoreInteractions(recorder);
     }
 
-    private void assertRedirect(UrlController controller, String key) {
-        var response = controller.redirect(key);
-        assertEquals(HttpStatus.FOUND, response.getStatusCode());
-        assertEquals(URI.create("https://example.org/path"), response.getHeaders().getLocation());
+    @Test
+    @EnabledIfEnvironmentVariable(named = "CLICK_TEST_REDIS_PORT", matches = "[0-9]+")
+    void abandonedBatchIsReclaimedAndRemovedOnlyAfterSuccessfulRetry() {
+        var factory = new LettuceConnectionFactory("localhost", Integer.parseInt(System.getenv("CLICK_TEST_REDIS_PORT")));
+        factory.afterPropertiesSet();
+        try {
+            var redis = new StringRedisTemplate(factory);
+            assertFalse(redis.hasKey(ClickStream.KEY), "Use a fresh disposable Redis instance");
+            var queue = new ClickStream(redis);
+            var worker = new ClickDispatcher(queue, recorder, 1, 20);
+            worker.submit("first");
+            worker.submit("second");
+            doThrow(new IllegalStateException("temporary")).doNothing().when(recorder).record(anyList());
+            worker.consume();
+            assertEquals(2L, queue.backlog());
+            var successor = new ClickDispatcher(queue, recorder, 1, 20);
+            await().atMost(Duration.ofSeconds(8)).until(() -> {
+                successor.consume();
+                return queue.backlog() == 0;
+            });
+            verify(recorder,times(2)).record(anyList());
+            redis.delete(ClickStream.KEY);
+        } finally {
+            factory.destroy();
+        }
     }
 }

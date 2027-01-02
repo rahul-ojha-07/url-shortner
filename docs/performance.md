@@ -14,7 +14,7 @@ The host ran Windows with an Intel Core 7 240H and Node 26.15.1. Docker Desktop 
 
 ## Check click delivery separately
 
-After the queue drained, MySQL held **1,368 events** and the mapping counter also read 1,368. The backend logged 732 dropped clicks out of 2,100 visits including warm-up. A fast redirect can still lose its analytics event under load.
+After the queue drained, MySQL held **1,368 events** and the mapping counter also read 1,368. The backend logged 732 dropped clicks out of 2,100 visits including warm-up. This benchmark predates Redis Streams. On current builds, check the stream backlog with `docker compose -f docker-compose.deploy.yml exec redis redis-cli XLEN linksnap:clicks:v1` in place of the dropped-click log check below.
 
 ## Reproduce
 

@@ -99,7 +99,7 @@ Expect `302 Found` and `Location: https://example.org/`. Use a GET request for t
 docker compose -f docker-compose.deploy.yml down
 ```
 
-The named MySQL volume retains accounts, links and recorded clicks. Redis data is temporary. By default a backend restart invalidates sessions. [Configure a persistent signing key](url-shortner-backend/README.md#sessions) to keep tokens valid until expiry.
+The named MySQL volume retains accounts, links and recorded clicks. A separate Redis volume retains pending clicks, cached destinations and quota data. By default a backend restart invalidates sessions. [Configure a persistent signing key](url-shortner-backend/README.md#sessions) to keep tokens valid until expiry.
 
 ## How a short link works
 
@@ -107,9 +107,9 @@ The named MySQL volume retains accounts, links and recorded clicks. Redis data i
 flowchart LR
     Browser -->|Load Angular| UI[Nginx · 80]
     Browser -->|Create or follow a link| API[Spring Boot · 8080]
-    API -->|Cache and quotas| Redis[(Redis)]
+    API -->|Cache, quotas and click stream| Redis[(Redis)]
     API -->|Write links, check revisions and resolve misses| DB[(MySQL)]
-    API -->|Submit to bounded in-process queue| Worker[Click workers]
+    Redis -->|Deliver click batches| Worker[Click workers]
     Worker -->|Count and timestamp| DB
     API -->|302 Location| Browser
     Browser -->|Follow redirect| Site[Destination]
@@ -120,8 +120,8 @@ MySQL owns the link records. Redis caches destinations for up to 24 hours, cappe
 ## Operational limits
 
 - **Availability** depends on one instance of each service in Compose. MySQL downtime affects creation, owner links and cache misses. A cached guest link may keep working. During a Redis outage, requests can slow down, quotas can fail open and edits can fail. See [dependency resilience #54](https://github.com/rahul-ojha-07/url-shortner/issues/54) and [backup testing #90](https://github.com/rahul-ojha-07/url-shortner/issues/90).
-- **Consistency** depends on the operation. Owner redirects check the current MySQL revision even on cache hits. Analytics can lag or permanently miss visits when workers fail or stop. Bots and repeated requests also count. See [bot filtering #45](https://github.com/rahul-ojha-07/url-shortner/issues/45).
-- **Capacity** depends on traffic and database write speed. Two workers drain a queue of 1,000 by default. When it fills, visitors still get redirected but the app drops clicks. See the [measured burst](docs/performance.md), [broader benchmark plan #86](https://github.com/rahul-ojha-07/url-shortner/issues/86) and [monitoring #89](https://github.com/rahul-ojha-07/url-shortner/issues/89).
+- **Consistency** depends on the operation. Owner redirects check the current MySQL revision even on cache hits. Analytics can lag while workers retry pending clicks. If Redis cannot confirm a write, the API tries MySQL directly and returns 503 if that also fails. Bots and repeated requests also count. See [bot filtering #45](https://github.com/rahul-ojha-07/url-shortner/issues/45).
+- **Capacity** depends on traffic and database write speed. By default, two workers process up to 200 clicks per batch. Monitor Redis memory and disk as pending clicks accumulate. See the [previous queue benchmark](docs/performance.md), [broader benchmark plan #86](https://github.com/rahul-ojha-07/url-shortner/issues/86) and [monitoring #89](https://github.com/rahul-ojha-07/url-shortner/issues/89).
 
 ## Tests and coverage
 

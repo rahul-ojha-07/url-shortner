@@ -87,9 +87,12 @@ public class UrlShorteningService {
      * Use a repository lookup for reads that should leave analytics unchanged.
      */
     public Optional<String> getOriginalUrl(String shortKey) {
-        Optional<String> destination = cache.read(shortKey).or(() -> cache.load(shortKey));
-        destination.ifPresent(url -> clicks.submit(shortKey));
-        return destination;
+        return cache.read(shortKey).map(url -> new RedirectCache.Destination(shortKey, url))
+                .or(() -> cache.load(shortKey))
+                .map(destination -> {
+                    clicks.submit(destination.key());
+                    return destination.url();
+                });
     }
 
     @Transactional

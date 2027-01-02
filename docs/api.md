@@ -46,7 +46,7 @@ curl -fsS "$base/api/my-urls" -H "$auth" | jq .
 curl -fsS "$base/api/analytics/$key" -H "$auth" | jq .
 ```
 
-Repeat the last command if the worker has yet to record the click. Each successful redirect lookup attempts to queue another click, including requests from automated clients.
+Repeat the last command if the worker has yet to record the click. Each redirect lookup records a visit, including automated clients. If Redis cannot confirm a queued click, the API writes it directly to MySQL. If neither write can be confirmed, the redirect returns 503. A timed-out write may still complete.
 
 ## Register and sign in
 

@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [HTTP contract](../docs/api.md) · [Source map](../docs/architecture.md) · [Transport](../docs/transport.md)
 
-Spring Boot 3.5.16 runs on Java 25. The Gradle wrapper builds the application. Spring Data JPA persists accounts, links and clicks in MySQL 8. Redis 7 handles destination caching and request quotas.
+Spring Boot 3.5.16 runs on Java 25. The Gradle wrapper builds the application. Spring Data JPA persists accounts, links and clicks in MySQL 8. Redis 7 handles destination caching, request quotas and click delivery.
 
 ## Run on your machine
 
@@ -35,7 +35,7 @@ Set environment variables in the shell that launches Gradle. Spring does not aut
 | `PUBLIC_HTTPS_ORIGIN` / `TRUSTED_PROXY_IPS` | Empty | Public API origin and optional trusted peers for [TLS termination](../docs/transport.md) |
 | `APPLICATION_SECURITY_JWT_SECRETKEY` | Generated at startup | Base64 signing key |
 | `APPLICATION_SECURITY_JWT_EXPIRATION` | 86400000 | Token lifetime in milliseconds |
-| `APP_CLICKS_WORKERS` / `APP_CLICKS_QUEUECAPACITY` | 2 / 1000 | Worker threads and waiting click tasks per process |
+| `APP_CLICKS_WORKERS` / `APP_CLICKS_BATCHSIZE` | 2 / 200 | Stream consumers per process and maximum events per transaction (1–1,000). Zero workers requires a separate consumer instance. |
 | `APP_QUOTA_LIMIT` / `APP_QUOTA_SECONDS` | 10 / 60 | Anonymous link creation |
 | `APP_QUOTA_LOGIN_LIMIT` / `APP_QUOTA_LOGIN_SECONDS` | 10 / 60 | Sign-in attempts |
 | `APP_QUOTA_REGISTER_LIMIT` / `APP_QUOTA_REGISTER_SECONDS` | 5 / 600 | Registration attempts |
@@ -57,6 +57,14 @@ WHERE url_mapping_id = 1 ORDER BY clicked_at DESC, id DESC LIMIT 20;
 ## Sessions
 
 A blank key generates a new HS256 signing key per process. For persistent sessions, generate 32 random bytes with `openssl rand -base64 32` and store the result privately as `JWT_SECRET_KEY` in the root Compose `.env`, or `APPLICATION_SECURITY_JWT_SECRETKEY` for standalone Spring. Share the same key across replicas. Replacing it invalidates existing tokens.
+
+## Click delivery
+
+V4 adds a unique nullable delivery ID to click events. Older rows retain their original counts and timestamps. Run Redis 7 with append-only persistence, `appendfsync always`, persistent storage and a no-eviction policy. The Compose files enable synchronous append-only writes. These add latency and share disk bandwidth with cache and quota operations. A lost Redis volume can lose uncommitted clicks.
+
+Check `redis-cli XLEN linksnap:clicks:v1` for the backlog and `redis-cli XPENDING linksnap:clicks:v1 recorders` for claimed deliveries. A sustained backlog above 1,000 triggers warnings. Investigate worker errors and database capacity before increasing workers. The stream grows while MySQL is unavailable. Monitor disk and memory, and never flush the shared Redis database or trim uncommitted entries. Drain to zero before replacing Redis storage.
+
+Set `CLICK_TEST_REDIS_PORT` to an isolated Redis 7 port for the abandoned batch test. Use a fresh instance without the application stream. Run `./gradlew test --tests '*Click*' --rerun-tasks`.
 
 ## Request quotas
 
