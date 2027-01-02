@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of, throwError } from 'rxjs';
-import { UrlShortenerService } from '../../services/url-shortener.service';
+import { of, throwError, Subject } from 'rxjs';
+import { AnalyticsResponse, UrlShortenerService } from '../../services/url-shortener.service';
 import { AnalyticsComponent } from './analytics.component';
 
 describe('Analytics access', () => {
@@ -40,6 +40,26 @@ describe('Analytics access', () => {
     expect(service.getAnalytics).toHaveBeenCalledWith('manual');
     expect(harness.routeNativeElement?.textContent).toContain('https://manual.example.org');
   });
+
+  for (const outcome of ['success', 'empty', 'error']) {
+    it('replaces loading cards on ' + outcome, () => {
+      const pending = new Subject<AnalyticsResponse>();
+      service.getAnalytics.and.returnValue(pending);
+      const fixture = TestBed.createComponent(AnalyticsComponent);
+      fixture.componentInstance.shortKey = 'abc';
+      fixture.componentInstance.lookupAnalytics();
+      fixture.detectChanges();
+      const view: HTMLElement = fixture.nativeElement;
+      expect(view.querySelector('[aria-busy=true] .skeleton')).toBeTruthy();
+      if (outcome === 'error') pending.error({ status: 500 });
+      else pending.next({ shortKey: 'abc', destinationUrl: 'https://example.org', createdAt: '',
+        clickCount: outcome === 'empty' ? 0 : 1, recentClicks: outcome === 'empty' ? [] : ['2026-01-01'] });
+      fixture.detectChanges();
+      expect(view.querySelector('.skeleton')).toBeNull();
+      expect(view.textContent).toContain(outcome === 'error' ? 'Unable to load' :
+        outcome === 'empty' ? 'No activity' : 'Click Recorded');
+    });
+  }
 
   for (const status of [401, 403, 404]) {
     it(`clears previous details and offers the right next step for ${status}`, () => {

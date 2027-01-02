@@ -59,6 +59,22 @@ describe('DashboardComponent', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
   }
 
+  it('replaces busy placeholders on error, empty results and success', () => {
+    expect(view.querySelector('[aria-busy=true] .skeleton')).toBeTruthy();
+    http.expectOne(req => req.url === list).flush({}, { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+    expect(view.querySelector('.skeleton')).toBeNull();
+    click('Retry');
+    expect(view.querySelector('[aria-busy=true] .skeleton')).toBeTruthy();
+    page([], 0);
+    expect(view.textContent).toContain('No links yet');
+    expect(view.querySelector('.skeleton')).toBeNull();
+    click('Search');
+    page([link]);
+    expect(view.querySelector('article')).toBeTruthy();
+    expect(view.querySelector('.skeleton')).toBeNull();
+  });
+
   it('renders a local icon without exposing private destination data', () => {
     const destinationUrl = 'https://example.org/private?token=secret#fragment';
     page([{ ...link, destinationUrl }, { ...link, destinationUrl: 'invalid' }]);

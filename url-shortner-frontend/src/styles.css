@@ -70,6 +70,10 @@
 }
 
 @layer utilities {
+    .skeleton {
+        @apply rounded-lg bg-slate-200 dark:bg-slate-700 motion-safe:animate-pulse;
+    }
+
     .glass {
         @apply bg-white/80 dark:bg-black/30 backdrop-blur-md border border-slate-200 dark:border-white/10 shadow-lg;
     }

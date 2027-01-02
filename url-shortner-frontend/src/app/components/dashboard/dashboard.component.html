@@ -29,7 +29,18 @@
     </fieldset>
   </form>
 
-  <p *ngIf="loading" role="status">Loading links…</p>
+  <span class="sr-only" role="status">{{ loading ? 'Loading links' : '' }}</span>
+  <div [attr.aria-busy]="loading || saving" class="space-y-6">
+    <div *ngIf="loading" aria-hidden="true" class="glass-card divide-y dark:divide-white/10">
+      <div *ngFor="let row of [1,2,3]" class="flex flex-wrap items-center gap-5 p-6">
+        <div class="flex-1 basis-48 space-y-3">
+          <div class="skeleton h-6 w-2/3"></div>
+          <div class="skeleton h-4 w-full"></div>
+          <div class="skeleton h-4 w-1/2"></div>
+        </div>
+        <div class="skeleton h-10 w-80 max-w-full"></div>
+      </div>
+    </div>
   <div *ngIf="error" role="alert" class="flex flex-wrap items-center gap-3 text-red-700 dark:text-red-300">
     {{ error }}
     <button *ngIf="!result" class="btn-secondary" (click)="load(query.page)">Retry</button>
@@ -114,4 +125,5 @@
       </div>
     </nav>
   </ng-container>
+  </div>
 </main>
