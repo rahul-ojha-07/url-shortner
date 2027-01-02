@@ -59,6 +59,14 @@ describe('DashboardComponent', () => {
     req.flush(null, { status: 204, statusText: 'No Content' });
   }
 
+  it('renders a local icon without exposing private destination data', () => {
+    const destinationUrl = 'https://example.org/private?token=secret#fragment';
+    page([{ ...link, destinationUrl }, { ...link, destinationUrl: 'invalid' }]);
+    expect(view.querySelectorAll('article p svg').length).toBe(2);
+    expect(view.querySelector('article [src], article [srcset], article image')).toBeNull();
+    expect(view.textContent).toContain(destinationUrl);
+  });
+
   it('links each Analyze action to its own short code', () => {
     page([link, { ...link, shortKey: 'GUqrRhf' }]);
     const actions = Array.from(view.querySelectorAll('a')).filter(a => a.textContent?.trim() === 'Analyze');
